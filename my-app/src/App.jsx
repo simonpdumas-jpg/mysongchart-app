@@ -1413,6 +1413,8 @@ export default function App() {
 
   // Load saved chart state on app startup
   useEffect(() => {
+    // Render the starting lyrics first; a saved session below replaces them.
+    setLyricLines(processLinesLogic(inputText));
     const savedSession = localStorage.getItem('mySongChart_activeSession');
     if (savedSession) {
       try {
@@ -1789,10 +1791,6 @@ export default function App() {
     window.addEventListener('keydown', handleTyping);
     return () => window.removeEventListener('keydown', handleTyping);
   }, [focusedWordId, lyricLines, transSteps, chordMap, songKey, displayFormat, preferFlats]);
-
-  useEffect(() => {
-    setLyricLines(processLinesLogic(inputText));
-  }, []);
 
   const processLyrics = () => {
     saveSnapshot();
