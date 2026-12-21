@@ -3162,7 +3162,7 @@ export default function App() {
                     <div className="avoid-break" style={{ paddingBottom: '12px', marginBottom: '20px', borderBottom: '2px solid #111827' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                         <div style={{ display: 'flex', flexDirection: 'column', textAlign: 'left' }}>
-                          <h1 style={{ margin: '0 0 6px 0', fontSize: '32px', textAlign: 'left', fontFamily: getThemeFont(pdfTheme), fontWeight: 'bold', lineHeight: '1.15' }}>
+                          <h1 style={{ margin: '0 0 6px 0', fontSize: '32px', textAlign: 'left', fontFamily: getThemeFont(pdfTheme), fontWeight: 'bold', lineHeight: '1.15', letterSpacing: 'normal', wordSpacing: 'normal' }}>
                             {songTitle || "Amazing Grace"}
                           </h1>
                           <div style={{ fontStyle: 'italic', fontSize: '13px', color: '#4b5563', lineHeight: '1.2', fontFamily: getThemeFont(pdfTheme) }}>
