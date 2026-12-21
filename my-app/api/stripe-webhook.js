@@ -102,5 +102,40 @@ export default async function handler(req, res) {
 
   }
 
+  // When a subscription ends (cancelled, or unpaid and auto-cancelled), turn
+  // Pro off, but only if the customer has no other live subscription on the
+  // same email (e.g. a monthly plan they switched away from).
+  if (event.type === 'customer.subscription.deleted') {
+    try {
+      const sub = event.data.object;
+      const customer = await stripe.customers.retrieve(sub.customer);
+      const email = customer && !customer.deleted ? customer.email : null;
+      if (email) {
+        const LIVE = ['active', 'trialing', 'past_due'];
+        const sameEmail = await stripe.customers.list({ email, limit: 10 });
+        let stillLive = false;
+        for (const c of sameEmail.data) {
+          const subs = await stripe.subscriptions.list({ customer: c.id, status: 'all', limit: 10 });
+          if (subs.data.some((s) => s.id !== sub.id && LIVE.includes(s.status))) {
+            stillLive = true;
+            break;
+          }
+        }
+        if (!stillLive) {
+          const usersList = await clerkClient.users.getUserList({ emailAddress: [email] });
+          for (const u of usersList.data || []) {
+            await clerkClient.users.updateUserMetadata(u.id, {
+              publicMetadata: { isPro: false, stripeRole: null },
+            });
+            console.log(`Subscription ended: removed Pro from user ${u.id}.`);
+          }
+        }
+      }
+    } catch (err) {
+      console.error('Error handling customer.subscription.deleted:', err);
+      return res.status(500).json({ received: false });
+    }
+  }
+
   return res.status(200).json({ received: true });
 }
