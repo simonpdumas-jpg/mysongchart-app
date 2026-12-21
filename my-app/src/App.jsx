@@ -2085,7 +2085,7 @@ export default function App() {
           <div className="header-controls" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <SignedOut>
               <SignInButton mode="modal">
-                <button type="button" style={{ padding: '6px 10px', backgroundColor: 'transparent', color: isLightMode ? '#1f2937' : '#e5e7eb', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 'bold', fontFamily: `'Cal Sans', ${FONT_STACK_SANS}`, whiteSpace: 'nowrap' }}>
+                <button type="button" style={{ padding: '6px 12px', backgroundColor: '#3b82f6', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 'bold', fontFamily: `'Cal Sans', ${FONT_STACK_SANS}`, whiteSpace: 'nowrap' }}>
                   Sign In
                 </button>
               </SignInButton>
