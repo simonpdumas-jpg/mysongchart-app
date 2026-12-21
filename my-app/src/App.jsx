@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { DndContext, useDraggable, useDroppable, useSensor, useSensors, PointerSensor, TouchSensor } from '@dnd-kit/core';
 import html2pdf from 'html2pdf.js';
-import { SignedIn, SignedOut, SignUpButton, UserButton, useUser, useClerk } from '@clerk/clerk-react';
+import { SignedIn, SignedOut, SignInButton, SignUpButton, UserButton, useUser, useClerk } from '@clerk/clerk-react';
 import OnboardingTour, { ONBOARDING_STEPS, hasSeenOnboarding, markOnboardingSeen } from './Onboarding.jsx';
 import { HelpCircle, Compass, Download, Undo2, Redo2 } from 'lucide-react';
 import { useSupabaseClient, listCharts, loadChart, saveChart, deleteChart } from './supabaseClient.js';
@@ -2084,6 +2084,11 @@ export default function App() {
 
           <div className="header-controls" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <SignedOut>
+              <SignInButton mode="modal">
+                <button type="button" style={{ padding: '6px 10px', backgroundColor: 'transparent', color: isLightMode ? '#1f2937' : '#e5e7eb', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 'bold', fontFamily: `'Cal Sans', ${FONT_STACK_SANS}`, whiteSpace: 'nowrap' }}>
+                  Sign In
+                </button>
+              </SignInButton>
               <SignUpButton mode="modal">
                 <button type="button" style={{ padding: '6px 12px', backgroundColor: '#3b82f6', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 'bold', fontFamily: `'Cal Sans', ${FONT_STACK_SANS}`, whiteSpace: 'nowrap' }}>
                   Sign Up
