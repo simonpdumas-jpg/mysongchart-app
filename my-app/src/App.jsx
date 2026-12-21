@@ -1143,10 +1143,17 @@ export default function App() {
     setPreferFlats(null);
   }, [songKey, transpose]);
   
-  const [inputText, setInputText] = useState("Verse 1\nAmazing grace, how sweet the sound _ _\nThat saved a wretch like me _\nI once was lost, but now am found _\nWas blind, but now I see _\n\nVerse 2\n'Twas grace that taught my heart to fear _ _\nAnd grace my fears relieved _\nHow precious did that grace appear _\nThe hour I first believed _");
+  const [inputText, setInputText] = useState("<i><b>Verse 1</b></i>\nAmazing grace, how sweet the sound _ _\nThat saved a wretch like me _\nI once was lost, but now am found _\nWas blind, but now I see _\n\n<i><b>Verse 2</b></i>\n'Twas grace that taught my heart to fear _ _\nAnd grace my fears relieved _\nHow precious did that grace appear _\nThe hour I first believed _");
   
   const [lyricLines, setLyricLines] = useState([]);
-  const [chordMap, setChordMap] = useState({});
+  // Starter chords for the sample song (Amazing Grace, verse 1). Keys are
+  // word ids: word-<line index>-<word index>, matching the default lyrics.
+  const [chordMap, setChordMap] = useState({
+    'word-1-0': 'G', 'word-1-1': 'G7', 'word-1-3': 'C', 'word-1-5': 'G',
+    'word-2-3': 'A', 'word-2-5': 'D7',
+    'word-3-1': 'G', 'word-3-3': 'G7', 'word-3-5': 'C', 'word-3-7': 'G',
+    'word-4-1': 'Em', 'word-4-3': 'C/D', 'word-4-5': 'G',
+  });
   
   const [bRoot, setBRoot] = useState('G');
   const [bQual, setBQual] = useState(''); 
