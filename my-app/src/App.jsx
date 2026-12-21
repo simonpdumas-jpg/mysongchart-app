@@ -1002,7 +1002,7 @@ function InlineEditableField({ value, onChange, placeholder, ariaLabel, style, a
 
 export default function App() {
   const { user, isSignedIn } = useUser();
-  const { openSignUp, openSignIn } = useClerk();
+  const { openSignUp, openSignIn, session } = useClerk();
 
   // Track whether we've detected a ?session_id= param from a Stripe redirect,
   // so we know to auto-prompt sign-up and verify the purchase once authenticated.
@@ -1792,6 +1792,26 @@ export default function App() {
     return () => window.removeEventListener('keydown', handleTyping);
   }, [focusedWordId, lyricLines, transSteps, chordMap, songKey, displayFormat, preferFlats]);
 
+  // Opens Stripe's hosted customer portal (update card, switch plan, cancel).
+  const openBillingPortal = async () => {
+    try {
+      const token = await session?.getToken();
+      const res = await fetch('/api/billing-portal', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (data.url) {
+        window.location.href = data.url;
+      } else {
+        window.alert(data.message || 'Could not open billing right now. Please email simon@mysongchart.com.');
+      }
+    } catch (err) {
+      console.error('Error opening billing portal:', err);
+      window.alert('Could not open billing right now. Please email simon@mysongchart.com.');
+    }
+  };
+
   const processLyrics = () => {
     saveSnapshot();
     setLyricLines(processLinesLogic(inputText));
@@ -2063,7 +2083,17 @@ export default function App() {
             </SignedOut>
 
             <SignedIn>
-              <UserButton afterSignOutUrl="/" />
+              <UserButton afterSignOutUrl="/">
+                {isPro && (
+                  <UserButton.MenuItems>
+                    <UserButton.Action
+                      label="Manage subscription"
+                      labelIcon={<span>💳</span>}
+                      onClick={openBillingPortal}
+                    />
+                  </UserButton.MenuItems>
+                )}
+              </UserButton>
             </SignedIn>
 
             <button
