@@ -2085,17 +2085,7 @@ export default function App() {
             </SignedOut>
 
             <SignedIn>
-              <UserButton afterSignOutUrl="/">
-                {isPro && (
-                  <UserButton.MenuItems>
-                    <UserButton.Action
-                      label="Manage subscription"
-                      labelIcon={<span>💳</span>}
-                      onClick={openBillingPortal}
-                    />
-                  </UserButton.MenuItems>
-                )}
-              </UserButton>
+              <UserButton afterSignOutUrl="/" />
             </SignedIn>
 
             <button
@@ -2638,6 +2628,15 @@ export default function App() {
               ) : (
                 <div style={{ fontSize: '0.8125rem', color: '#10b981', fontWeight: 'bold' }}>
                   ✓ Subscription Active
+                  <div>
+                    <button
+                      type="button"
+                      onClick={openBillingPortal}
+                      style={{ marginTop: '4px', padding: 0, background: 'none', border: 'none', color: '#6b7280', fontSize: '0.75rem', fontWeight: 'normal', textDecoration: 'underline', cursor: 'pointer', fontFamily: 'inherit' }}
+                    >
+                      Manage subscription
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
