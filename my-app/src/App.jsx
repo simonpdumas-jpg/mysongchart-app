@@ -1335,11 +1335,12 @@ export default function App() {
       } else if (pendingCheckoutSessionId) {
         // New paid user just signed up after a Stripe redirect. Verify the
         // checkout session server-side and mark them Pro immediately.
-        fetch('/api/sync-purchase', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ userId: user.id, sessionId: pendingCheckoutSessionId }),
-        })
+        session?.getToken()
+          .then((token) => fetch('/api/sync-purchase', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ sessionId: pendingCheckoutSessionId }),
+          }))
           .then((res) => res.json())
           .then((data) => {
             if (data.isPro) {
@@ -1360,11 +1361,12 @@ export default function App() {
         // an account, and the webhook couldn't find a Clerk user to match).
         const userEmail = user.primaryEmailAddress?.emailAddress;
         if (userEmail) {
-          fetch('/api/sync-purchase', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ userId: user.id, email: userEmail }),
-          })
+          session?.getToken()
+            .then((token) => fetch('/api/sync-purchase', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+              body: JSON.stringify({}),
+            }))
             .then((res) => res.json())
             .then((data) => {
               if (data.isPro) {
@@ -1388,7 +1390,7 @@ export default function App() {
         openSignUp();
       }
     }
-  }, [user, pendingCheckoutSessionId]);
+  }, [user, session, pendingCheckoutSessionId]);
 
 
   useEffect(() => {

@@ -1,21 +1,24 @@
 // /api/sync-purchase
 //
-// Serverless API endpoint (Vercel-compatible) used in two scenarios:
+// Serverless API endpoint (Vercel-compatible).
 //
-// 1. POST { userId, email } - "Legacy" sync check. Used when a logged-in user
-//    does not yet have Pro status in Clerk metadata. We check Stripe for any
-//    completed checkout sessions matching their email, and if found, mark
-//    them as Pro in Clerk.
+// SECURITY: the caller must send `Authorization: Bearer <Clerk session token>`.
+// The user is identified ONLY from that verified token. userId and email in the
+// request body are ignored, so nobody can grant Pro to another account.
 //
-// 2. POST { sessionId, userId } - "Post-checkout" sync. Used right after a
-//    brand new user signs up following a Stripe redirect that included
-//    ?session_id={CHECKOUT_SESSION_ID}. We verify that Stripe session was
-//    actually paid, then mark the now-authenticated Clerk user as Pro.
+// 1. POST {} - Fallback check. We read the signed-in user's VERIFIED primary
+//    email from Clerk and look for a live Stripe subscription on that email.
+//
+// 2. POST { sessionId } - Post-checkout sync after a Stripe redirect that
+//    included ?session_id={CHECKOUT_SESSION_ID}. The Stripe session must be
+//    paid AND belong to this user (client_reference_id equals the user's id,
+//    or, for a checkout made before sign-up, the session email equals the
+//    user's verified email).
 //
 // Both paths set BOTH `isPro: true` and `stripeRole: 'pro'` on publicMetadata
 // so older and newer feature-gating checks throughout the app continue to work.
 
-import { createClerkClient } from '@clerk/backend';
+import { createClerkClient, verifyToken } from '@clerk/backend';
 import Stripe from 'stripe';
 
 // Safe initialization of Stripe and Clerk to prevent FUNCTION_INVOCATION_FAILED on cold starts
@@ -49,6 +52,36 @@ async function markUserAsPro(userId) {
   });
 }
 
+const LIVE_STATUSES = ['active', 'trialing', 'past_due'];
+
+async function getVerifiedUser(req) {
+  const header = req.headers.authorization || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7) : null;
+  if (!token) return null;
+  let claims;
+  try {
+    claims = await verifyToken(token, { secretKey: process.env.CLERK_SECRET_KEY });
+  } catch {
+    return null;
+  }
+  const user = await clerkClient.users.getUser(claims.sub);
+  const primary = user.emailAddresses.find((e) => e.id === user.primaryEmailAddressId);
+  const email =
+    primary && primary.verification?.status === 'verified'
+      ? primary.emailAddress.toLowerCase()
+      : null;
+  return { id: user.id, email };
+}
+
+async function emailHasLiveSubscription(email) {
+  const customers = await stripe.customers.list({ email, limit: 10 });
+  for (const c of customers.data) {
+    const subs = await stripe.subscriptions.list({ customer: c.id, status: 'all', limit: 10 });
+    if (subs.data.some((s) => LIVE_STATUSES.includes(s.status))) return true;
+  }
+  return false;
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ message: 'Method not allowed' });
@@ -66,50 +99,47 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { userId, email, sessionId } = req.body || {};
+    const me = await getVerifiedUser(req);
+    if (!me) {
+      return res.status(401).json({ isPro: false, message: 'Please sign in first.' });
+    }
+
+    const { sessionId } = req.body || {};
 
     // --- Path 2: Verify a specific Stripe Checkout Session (post-redirect) ---
     if (sessionId) {
-      if (!userId) {
-        return res.status(400).json({ isPro: false, message: 'Missing userId for session verification.' });
-      }
-
       const session = await stripe.checkout.sessions.retrieve(sessionId);
 
-      if (session && session.payment_status === 'paid') {
-        await markUserAsPro(userId);
-        return res.status(200).json({ isPro: true });
+      if (!session || session.payment_status !== 'paid') {
+        return res.status(200).json({ isPro: false, message: 'Checkout session not paid.' });
       }
 
-      return res.status(200).json({ isPro: false, message: 'Checkout session not paid.' });
-    }
+      const sessionEmail = (session.customer_details?.email || session.customer_email || '').toLowerCase();
+      const ownsSession = session.client_reference_id
+        ? session.client_reference_id === me.id
+        : !!me.email && sessionEmail === me.email;
 
-    // --- Path 1: Fallback check by email across past Stripe checkout sessions ---
-    if (!userId || !email) {
-      return res.status(400).json({ isPro: false, message: 'Missing userId or email.' });
-    }
+      if (!ownsSession) {
+        return res.status(200).json({ isPro: false, message: 'This purchase belongs to a different account.' });
+      }
 
-    const sessions = await stripe.checkout.sessions.list({
-      limit: 20,
-    });
-
-    const matchingPaidSession = sessions.data.find((s) => {
-      const sessionEmail = s.customer_details?.email || s.customer_email;
-      return (
-        sessionEmail &&
-        sessionEmail.toLowerCase() === email.toLowerCase() &&
-        s.payment_status === 'paid'
-      );
-    });
-
-    if (matchingPaidSession) {
-      await markUserAsPro(userId);
+      await markUserAsPro(me.id);
       return res.status(200).json({ isPro: true });
     }
 
-    return res.status(200).json({ isPro: false, message: 'No matching paid Stripe session found for ' + email });
+    // --- Path 1: Fallback check for a live subscription on the verified email ---
+    if (!me.email) {
+      return res.status(200).json({ isPro: false, message: 'No verified email on this account.' });
+    }
+
+    if (await emailHasLiveSubscription(me.email)) {
+      await markUserAsPro(me.id);
+      return res.status(200).json({ isPro: true });
+    }
+
+    return res.status(200).json({ isPro: false, message: 'No active subscription found.' });
   } catch (err) {
     console.error('Error in /api/sync-purchase:', err);
-    return res.status(500).json({ isPro: false, message: err.message || 'Internal server error.' });
+    return res.status(500).json({ isPro: false, message: 'Internal server error.' });
   }
 }
