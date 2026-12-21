@@ -981,7 +981,7 @@ const kbdStyle = (isLight) => ({
 function InlineEditableField({ value, onChange, placeholder, ariaLabel, style, autoSize }) {
   // The HTML `size` attribute (not a CSS width) sizes a text input to N
   // characters intrinsically, identically across Chrome/Safari/Firefox, so
-  // short fields (e.g. "Starship") don't render as a wide guessed box and
+  // short fields (e.g. "John Newton") don't render as a wide guessed box and
   // long ones (e.g. a full songwriter credit line) don't get clipped.
   const sizeAttr = autoSize ? Math.max((value || placeholder || '').length, 3) : undefined;
 
@@ -1143,7 +1143,7 @@ export default function App() {
     setPreferFlats(null);
   }, [songKey, transpose]);
   
-  const [inputText, setInputText] = useState("Verse 1\nLookin' in your eyes, I see a paradise _ _\nThis world that I found is too good to be true _\nStanding here beside you, want so much to give you _\nThis love in my heart that I'm feeling for you _\n\nChorus\nAnd we can build this dream together _ _\nStanding strong forever _\nNothing's gonna stop us now _");
+  const [inputText, setInputText] = useState("Verse 1\nAmazing grace, how sweet the sound _ _\nThat saved a wretch like me _\nI once was lost, but now am found _\nWas blind, but now I see _\n\nVerse 2\n'Twas grace that taught my heart to fear _ _\nAnd grace my fears relieved _\nHow precious did that grace appear _\nThe hour I first believed _");
   
   const [lyricLines, setLyricLines] = useState([]);
   const [chordMap, setChordMap] = useState({});
@@ -2481,7 +2481,7 @@ export default function App() {
                 <InlineEditableField
                   value={songTitle}
                   onChange={setSongTitle}
-                  placeholder="Nothing's Gonna Stop Us Now"
+                  placeholder="Amazing Grace"
                   ariaLabel="Song title"
                   style={{ ...styles.songTitleStyle, fontFamily: getThemeFont(pdfTheme), width: '100%', display: 'block' }}
                 />
@@ -2491,7 +2491,7 @@ export default function App() {
                     <InlineEditableField
                       value={composer}
                       onChange={setComposer}
-                      placeholder="Albert Hammond, Diane Warren"
+                      placeholder="John Newton"
                       ariaLabel="Written by"
                       autoSize
                       style={{ fontStyle: 'italic', fontSize: '0.9375rem', color: 'inherit', fontFamily: 'inherit', textAlign: 'center', maxWidth: '100%' }}
@@ -2502,7 +2502,7 @@ export default function App() {
                     <InlineEditableField
                       value={artist}
                       onChange={setArtist}
-                      placeholder="Starship"
+                      placeholder="John Newton"
                       ariaLabel="Artist"
                       autoSize
                       style={{ fontStyle: 'italic', fontSize: '0.9375rem', color: 'inherit', fontFamily: 'inherit', textAlign: 'center', maxWidth: '100%' }}
@@ -3157,12 +3157,12 @@ export default function App() {
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                         <div style={{ display: 'flex', flexDirection: 'column', textAlign: 'left' }}>
                           <h1 style={{ margin: '0 0 6px 0', fontSize: '32px', textAlign: 'left', fontFamily: getThemeFont(pdfTheme), fontWeight: 'bold', lineHeight: '1.15' }}>
-                            {songTitle || "Nothing's Gonna Stop Us Now"}
+                            {songTitle || "Amazing Grace"}
                           </h1>
                           <div style={{ fontStyle: 'italic', fontSize: '13px', color: '#4b5563', lineHeight: '1.2', fontFamily: getThemeFont(pdfTheme) }}>
-                            <div>Written by {composer || "Albert Hammond, Diane Warren"}</div>
-                            {(artist || "Starship") !== (composer || "Albert Hammond, Diane Warren") && (
-                              <div style={{ marginTop: '1px' }}>Performed by {artist || "Starship"}</div>
+                            <div>Written by {composer || "John Newton"}</div>
+                            {(artist || "John Newton") !== (composer || "John Newton") && (
+                              <div style={{ marginTop: '1px' }}>Performed by {artist || "John Newton"}</div>
                             )}
                           </div>
                         </div>
