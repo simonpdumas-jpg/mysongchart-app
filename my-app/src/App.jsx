@@ -652,6 +652,54 @@ const getScaleChords = (keyInput, preferFlatsOverride = null) => {
 };
 
 // --- CHORDPRO FORMATTING ENGINE ---
+// When lyrics are re-mapped (e.g. after adding section headers), chord ids
+// like "word-3-2" are line-position based, so inserting a header line shifts
+// every line below it. This carries each chord over to the same lyric line in
+// the new mapping, ignoring headers and blank lines when matching.
+const remapChordMap = (oldLines, newLines, oldMap) => {
+  const isLyric = (l) => !l.isSpacer && !l.isHeader;
+  const oldLyr = oldLines.filter(isLyric);
+  const newLyr = newLines.filter(isLyric);
+  const sig = (l) => l.words.map(w => w.text.toLowerCase()).join(' ');
+  const a = oldLyr.map(sig), b = newLyr.map(sig);
+  // Longest common subsequence on whole lines, so edits elsewhere don't break matches.
+  const dp = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
+  for (let i = a.length - 1; i >= 0; i--) {
+    for (let j = b.length - 1; j >= 0; j--) {
+      dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    }
+  }
+  const pairs = [];
+  let i = 0, j = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { pairs.push([i, j]); i++; j++; }
+    else if (dp[i + 1][j] >= dp[i][j + 1]) i++;
+    else j++;
+  }
+  const newMap = {};
+  const pairedOld = new Set();
+  const pairedNew = new Set();
+  pairs.forEach(([oi, nj]) => {
+    pairedOld.add(oi); pairedNew.add(nj);
+    oldLyr[oi].words.forEach((w, wi) => {
+      const chord = oldMap[w.id];
+      const target = newLyr[nj].words[wi];
+      if (chord && target) newMap[target.id] = chord;
+    });
+  });
+  // Lines that were reworded: keep their chords by position if nothing else claimed that spot.
+  oldLyr.forEach((line, oi) => {
+    if (pairedOld.has(oi)) return;
+    line.words.forEach(w => {
+      const chord = oldMap[w.id];
+      if (!chord || newMap[w.id]) return;
+      const stillExists = newLyr.some((nl, nj) => !pairedNew.has(nj) && nl.words.some(nw => nw.id === w.id));
+      if (stillExists) newMap[w.id] = chord;
+    });
+  });
+  return newMap;
+};
+
 const generateChordProText = ({ songTitle, artist, composer, songKey, capo, transSteps, displayFormat, lyricLines, chordMap }) => {
   let output = [];
 
@@ -1237,7 +1285,8 @@ export default function App() {
 
       const isBracketed = lower.startsWith('[') && lower.endsWith(']');
       const plainHeaders = ['intro', 'chorus', 'bridge', 'outro', 'pre-chorus', 'interlude', 'instrumental', 'tag', 'coda'];
-      const isPlainHeader = plainHeaders.some(h => lower === h || lower.startsWith(h + ' ')) || lower.startsWith('verse');
+      const isPlainHeader = plainHeaders.some(h => lower === h || lower.startsWith(h + ' ')) || lower.startsWith('verse')
+        || /^(pre[- ]?chorus|post[- ]?chorus|pre|refrain)(\s*\d+)?:?$/.test(lower);
 
       if (isBracketed || isPlainHeader) {
         let cleanText = tagStripped;
@@ -1823,7 +1872,11 @@ export default function App() {
 
   const processLyrics = () => {
     saveSnapshot();
-    setLyricLines(processLinesLogic(inputText));
+    const newLines = processLinesLogic(inputText);
+    if (lyricLines.length > 0 && Object.keys(chordMap).length > 0) {
+      setChordMap(remapChordMap(lyricLines, newLines, chordMap));
+    }
+    setLyricLines(newLines);
     setFocusedWordId(null);
   };
 
