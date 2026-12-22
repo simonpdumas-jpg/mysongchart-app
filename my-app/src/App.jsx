@@ -652,6 +652,15 @@ const getScaleChords = (keyInput, preferFlatsOverride = null) => {
 };
 
 // --- CHORDPRO FORMATTING ENGINE ---
+// Display names for the style ids, matching the Appearance buttons.
+const THEME_LABELS = {
+  'modern': 'Modern',
+  'classic-studio': 'Classic Studio',
+  'real-book': 'Real Book',
+  'elegance': 'Elegance',
+  'minimalist': 'Minimalist',
+};
+
 // The built-in Amazing Grace sample (also what first-time visitors see, and
 // what the "Load the sample" link on an empty chart restores).
 const SAMPLE_LYRICS = "<i><b>Verse 1</b></i>\nAmazing grace, how sweet the sound _ _\nThat saved a wretch like me _\nI once was lost, but now am found _\nWas blind, but now I see _\n\n<i><b>Verse 2</b></i>\n'Twas grace that taught my heart to fear _ _\nAnd grace my fears relieved _\nHow precious did that grace appear _\nThe hour I first believed _";
@@ -2144,9 +2153,11 @@ export default function App() {
   }, [showPreview, exportSize, lyricLines, chordMap, pdfTheme, songTitle, artist, composer, songKey, capo, transSteps, displayFormat]);
 
   const handleExportPDF = () => {
-    if (!isPro && pdfTheme !== 'classic') {
-      alert("Free plan users can preview all styles, but PDF downloads are restricted to the Classic theme. Upgrade to Pro ($4.99/mo) for Modern & Jazz PDF downloads.");
-      setPdfTheme('classic');
+    // Free plan: PDF downloads are Classic Studio only (watermarked). Every
+    // style can still be previewed. Theme ids match the Appearance buttons.
+    if (!isPro && pdfTheme !== 'classic-studio') {
+      alert("Free plan PDF downloads use the Classic Studio style (with a watermark), so we've switched you to it. Click Download again to get your PDF, or upgrade to Pro for Modern, Real Book, Elegance and Minimalist PDFs without a watermark.");
+      setPdfTheme('classic-studio');
       return;
     }
 
@@ -3205,7 +3216,7 @@ export default function App() {
               
               <div style={{ padding: '16px 24px', backgroundColor: '#f3f4f6', borderBottom: '1px solid #e5e7eb', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ fontWeight: '600', fontSize: '1.125rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  Export Chart ({pdfTheme.toUpperCase()} Style) {!isPro && (<><span>—</span> <LockIcon size={13} style={{ opacity: 0.7 }} /> <span>Free Preview</span></>)}
+                  Export Chart ({THEME_LABELS[pdfTheme] || pdfTheme} Style) {!isPro && (<><span>—</span> <LockIcon size={13} style={{ opacity: 0.7 }} /> <span>Free Preview</span></>)}
                 </span>
                 <div style={{ display: 'flex', gap: '12px' }}>
                   <button type="button" onClick={() => setShowPreview(false)} style={{ padding: '8px 16px', backgroundColor: '#e5e5eb', color: '#374151', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: '600' }}>Cancel (Esc)</button>
