@@ -703,19 +703,26 @@ const remapChordMap = (oldLines, newLines, oldMap) => {
   pairs.forEach(([oi, nj]) => {
     pairedOld.add(oi); pairedNew.add(nj);
     oldLyr[oi].words.forEach((w, wi) => {
-      const chord = oldMap[w.id];
       const target = newLyr[nj].words[wi];
-      if (chord && target) newMap[target.id] = chord;
+      if (!target) return;
+      ['', '~2'].forEach(sfx => {
+        const chord = oldMap[w.id + sfx];
+        if (chord === undefined || (sfx === '' && !chord)) return;
+        newMap[target.id + sfx] = chord;
+      });
     });
   });
   // Lines that were reworded: keep their chords by position if nothing else claimed that spot.
   oldLyr.forEach((line, oi) => {
     if (pairedOld.has(oi)) return;
     line.words.forEach(w => {
-      const chord = oldMap[w.id];
-      if (!chord || newMap[w.id]) return;
       const stillExists = newLyr.some((nl, nj) => !pairedNew.has(nj) && nl.words.some(nw => nw.id === w.id));
-      if (stillExists) newMap[w.id] = chord;
+      if (!stillExists) return;
+      ['', '~2'].forEach(sfx => {
+        const chord = oldMap[w.id + sfx];
+        if (chord === undefined || (sfx === '' && !chord) || newMap[w.id + sfx]) return;
+        newMap[w.id + sfx] = chord;
+      });
     });
   });
   return newMap;
@@ -752,6 +759,10 @@ const generateChordProText = ({ songTitle, artist, composer, songKey, capo, tran
           if (displayChord) {
             standaloneParts.push(`[${displayChord}]`);
           }
+          const secondDisplay = chordMap[w.id + '~2'] ? formatChordDisplay(chordMap[w.id + '~2'], songKey, transSteps, displayFormat) : '';
+          if (secondDisplay) {
+            standaloneParts.push(`[${secondDisplay}]`);
+          }
         });
         if (standaloneParts.length > 0) {
           output.push(standaloneParts.join(' '));
@@ -767,8 +778,18 @@ const generateChordProText = ({ songTitle, artist, composer, songKey, capo, tran
             lineText += `[${displayChord}]`;
           }
           
+          // A second chord goes in the middle of the word ("Ama[G]zing").
+          const secondDisplay = chordMap[w.id + '~2'] ? formatChordDisplay(chordMap[w.id + '~2'], songKey, transSteps, displayFormat) : '';
+
           if (w.text !== '_') {
-            lineText += w.text + ' ';
+            if (secondDisplay) {
+              const mid = Math.floor(w.text.length / 2);
+              lineText += w.text.slice(0, mid) + `[${secondDisplay}]` + w.text.slice(mid) + ' ';
+            } else {
+              lineText += w.text + ' ';
+            }
+          } else if (secondDisplay) {
+            lineText += `[${secondDisplay}]`;
           }
         });
         output.push(lineText.trimEnd());
@@ -862,20 +883,53 @@ function DraggableCanvasChord({ wordId, text, isLight, pdfTheme, onFocus, chordA
   );
 }
 
-function DroppableWord({ id, word, assignedChord, isLight, pdfTheme, isFocused, isSelected, onFocus, isBold, isItalic, isUnderline, chordAccentColor, isPro }) {
+// One chord box. A word normally has one (id = the word id); a word with a
+// second chord also has a slot whose id is the word id + "~2".
+function ChordSlot({ id, chord, split, isLight, pdfTheme, isFocused, isSelected, onFocus, chordAccentColor, isPro }) {
   const { isOver, setNodeRef } = useDroppable({ id });
   const styles = getStyles(isLight, pdfTheme);
-  const isEmptyBeat = word === '_';
-
   const highlight = isOver || isFocused || isSelected;
   const activeBg = isFocused || isSelected;
 
   const dropZoneStyle = {
     ...styles.dropZone,
+    // Two slots share the word's width equally, never narrower than their chord.
+    ...(split ? { flex: '1 1 0', width: 'auto', minWidth: 'min-content' } : null),
     border: `2px ${isSelected ? 'solid' : 'dashed'} ${highlight ? '#3b82f6' : (isLight ? '#d1d5db' : '#3f3f46')}`,
     backgroundColor: isOver ? (isLight ? '#f3f4f6' : '#27272a') : (activeBg ? (isLight ? '#e0f2fe' : '#1e3a8a') : 'transparent'),
     boxShadow: activeBg ? '0 0 0 2px rgba(59, 130, 246, 0.4)' : 'none'
   };
+
+  return (
+    <div
+      ref={setNodeRef}
+      className="drop-zone"
+      style={dropZoneStyle}
+      onClick={split ? (e) => { e.stopPropagation(); onFocus(id); } : undefined}
+    >
+      {chord ? (
+        <DraggableCanvasChord
+          wordId={id}
+          text={chord}
+          isLight={isLight}
+          pdfTheme={pdfTheme}
+          onFocus={onFocus}
+          chordAccentColor={chordAccentColor}
+          isPro={isPro}
+        />
+      ) : (
+        split ? <span style={{ display: 'inline-block', width: '20px', height: '1px' }} /> : null
+      )}
+    </div>
+  );
+}
+
+function DroppableWord({ id, word, assignedChord, secondChord, focusedId, selectedIds, onFocus, onToggleSplit, isLight, pdfTheme, isBold, isItalic, isUnderline, chordAccentColor, isPro }) {
+  const styles = getStyles(isLight, pdfTheme);
+  const isEmptyBeat = word === '_';
+  const secondId = id + '~2';
+  const isSplit = secondChord !== undefined;
+  const isFocused = focusedId === id || focusedId === secondId;
 
   const inputRef = useRef(null);
 
@@ -980,14 +1034,41 @@ function DroppableWord({ id, word, assignedChord, isLight, pdfTheme, isFocused, 
           }}
         />
       )}
-      <div ref={setNodeRef} className="drop-zone" style={dropZoneStyle}>
-        {assignedChord && (
-          <DraggableCanvasChord 
-            wordId={id} 
-            text={assignedChord} 
-            isLight={isLight} 
-            pdfTheme={pdfTheme} 
-            onFocus={onFocus} 
+      {isFocused && (
+        <button
+          type="button"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={(e) => { e.stopPropagation(); onToggleSplit(id); }}
+          title={isSplit ? 'Merge back to one chord' : 'Add a second chord to this word'}
+          aria-label={isSplit ? 'Merge back to one chord' : 'Add a second chord to this word'}
+          style={{ position: 'absolute', top: '-9px', right: '-7px', width: '18px', height: '18px', borderRadius: '50%', border: 'none', backgroundColor: '#3b82f6', color: '#ffffff', fontSize: '13px', lineHeight: 1, padding: 0, cursor: 'pointer', zIndex: 11, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+        >
+          {isSplit ? '−' : '+'}
+        </button>
+      )}
+      <div style={{ display: 'flex', width: '100%', gap: '2px' }}>
+        <ChordSlot
+          id={id}
+          chord={assignedChord}
+          split={isSplit}
+          isLight={isLight}
+          pdfTheme={pdfTheme}
+          isFocused={focusedId === id}
+          isSelected={selectedIds.includes(id)}
+          onFocus={onFocus}
+          chordAccentColor={chordAccentColor}
+          isPro={isPro}
+        />
+        {isSplit && (
+          <ChordSlot
+            id={secondId}
+            chord={secondChord}
+            split
+            isLight={isLight}
+            pdfTheme={pdfTheme}
+            isFocused={focusedId === secondId}
+            isSelected={selectedIds.includes(secondId)}
+            onFocus={onFocus}
             chordAccentColor={chordAccentColor}
             isPro={isPro}
           />
@@ -1786,7 +1867,7 @@ export default function App() {
     if (!focusedWordId) return;
 
     const handleTyping = (e) => {
-      const allIds = lyricLines.flatMap(line => line.isSpacer || line.isHeader ? [] : line.words.map(w => w.id));
+      const allIds = lyricLines.flatMap(line => line.isSpacer || line.isHeader ? [] : line.words.flatMap(w => chordMap[w.id + '~2'] !== undefined ? [w.id, w.id + '~2'] : [w.id]));
       const currentIndex = allIds.indexOf(focusedWordId);
 
       if (e.key === ' ' || e.key === 'Spacebar' || e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
@@ -1859,7 +1940,16 @@ export default function App() {
       if (e.key === 'Backspace' || e.key === 'Delete') {
         e.preventDefault();
         const currentStored = chordMap[focusedWordId] || '';
+        const isSecondSlot = focusedWordId.endsWith('~2');
         if (currentStored.length === 0) {
+          if (isSecondSlot) {
+            // Backspace in an empty second slot merges the box back to one.
+            const baseId = focusedWordId.slice(0, -2);
+            saveSnapshot();
+            setChordMap(prev => { const n = { ...prev }; delete n[focusedWordId]; return n; });
+            setFocusedWordId(baseId);
+            return;
+          }
           if (currentIndex > 0) setFocusedWordId(allIds[currentIndex - 1]);
           return;
         }
@@ -1870,7 +1960,9 @@ export default function App() {
           const newDisplayed = currentDisplayed.slice(0, -1);
           if (newDisplayed === '') {
             const newMap = { ...prev };
-            delete newMap[focusedWordId];
+            // A second slot keeps its (empty) box until Backspace is pressed again.
+            if (isSecondSlot) newMap[focusedWordId] = '';
+            else delete newMap[focusedWordId];
             return newMap;
           }
           const newStored = parseChordStringToStandardLetter(newDisplayed, songKey, transSteps, displayFormat, preferFlats);
@@ -1992,6 +2084,21 @@ export default function App() {
 
   // Click-to-assign: clicking a palette chord fills it into whichever chord
   // box is currently selected, alongside the existing drag-and-drop flow.
+  // Add (or remove) a second chord slot on a word. The slot id is the word id
+  // plus "~2"; an empty-string value means "split, but nothing typed yet".
+  const handleToggleSplit = (id) => {
+    const key = id + '~2';
+    saveSnapshot();
+    if (chordMap[key] === undefined) {
+      setChordMap(prev => ({ ...prev, [key]: '' }));
+      setFocusedWordId(key);
+    } else {
+      setChordMap(prev => { const n = { ...prev }; delete n[key]; return n; });
+      setSelectedWordIds(sel => sel.filter(x => x !== key));
+      setFocusedWordId(id);
+    }
+  };
+
   const handleChordClick = (chordId) => {
     if (!focusedWordId) return;
     saveSnapshot();
@@ -2027,6 +2134,8 @@ export default function App() {
         const originalChord = prev[id];
         if (originalChord) {
           newMap[id] = transposeStoredChord(originalChord, diff, targetPrefersFlats);
+        } else if (originalChord === '' && id.endsWith('~2')) {
+          newMap[id] = '';
         }
       });
       return newMap;
@@ -2705,10 +2814,12 @@ export default function App() {
                             id={w.id} 
                             word={w.text} 
                             assignedChord={displayChord} 
+                            secondChord={chordMap[w.id + '~2'] === undefined ? undefined : (formatChordDisplay(chordMap[w.id + '~2'], songKey, transSteps, displayFormat, preferFlats) || '')}
                             isLight={isLightMode} 
                             pdfTheme={pdfTheme}
-                            isFocused={focusedWordId === w.id}
-                            isSelected={selectedWordIds.includes(w.id)}
+                            focusedId={focusedWordId}
+                            selectedIds={selectedWordIds}
+                            onToggleSplit={handleToggleSplit}
                             onFocus={(wordId) => {
                               setFocusedWordId(wordId);
                               setSelectedWordIds([]);
@@ -3340,6 +3451,7 @@ export default function App() {
                               const originalChord = chordMap[w.id];
                               const displayChord = formatChordDisplay(originalChord, songKey, transSteps, displayFormat, preferFlats);
                               const isEmptyBeat = w.text === '_';
+                              const secondDisplay = chordMap[w.id + '~2'] ? formatChordDisplay(chordMap[w.id + '~2'], songKey, transSteps, displayFormat, preferFlats) : '';
                               // Export always renders on a white page, so the
                               // dark-mode default (white chords) has to fall
                               // back to black here regardless of what's
@@ -3350,7 +3462,17 @@ export default function App() {
                               return (
                                 <div key={w.id} className="canvas-word" style={{ display: 'inline-flex', flexDirection: 'column', margin: pdfTheme === 'minimalist' ? '0 6px 0 0' : '0 10px 0 0', minWidth: isEmptyBeat ? (pdfTheme === 'minimalist' ? '22px' : '30px') : '18px', pageBreakInside: 'avoid', breakInside: 'avoid' }}>
                                   <div style={{ height: `${18 * ts}px`, width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', marginBottom: '1px' }}>
-                                    {displayChord && (
+                                    {secondDisplay ? (
+                                      [displayChord, secondDisplay].map((c, i) => (
+                                        <div key={i} style={{ flex: '1 1 0', minWidth: 'min-content', display: 'flex', justifyContent: 'center', padding: '0 2px' }}>
+                                          {c && (
+                                            <span style={{ color: chordColor, fontSize: `${14 * ts}px`, fontWeight: 'bold', fontFamily: getThemeFont(pdfTheme) }}>
+                                              {c}
+                                            </span>
+                                          )}
+                                        </div>
+                                      ))
+                                    ) : displayChord && (
                                       <span style={{ color: chordColor, fontSize: `${14 * ts}px`, fontWeight: 'bold', fontFamily: getThemeFont(pdfTheme) }}>
                                         {displayChord}
                                       </span>
