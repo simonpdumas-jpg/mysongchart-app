@@ -652,6 +652,18 @@ const getScaleChords = (keyInput, preferFlatsOverride = null) => {
 };
 
 // --- CHORDPRO FORMATTING ENGINE ---
+// The built-in Amazing Grace sample (also what first-time visitors see, and
+// what the "Load the sample" link on an empty chart restores).
+const SAMPLE_LYRICS = "<i><b>Verse 1</b></i>\nAmazing grace, how sweet the sound _ _\nThat saved a wretch like me _\nI once was lost, but now am found _\nWas blind, but now I see _\n\n<i><b>Verse 2</b></i>\n'Twas grace that taught my heart to fear _ _\nAnd grace my fears relieved _\nHow precious did that grace appear _\nThe hour I first believed _";
+// Starter chords for the sample (verse 1). Keys are word ids:
+// word-<line index>-<word index>, matching SAMPLE_LYRICS.
+const SAMPLE_CHORDS = {
+    'word-1-0': 'G', 'word-1-1': 'G7', 'word-1-3': 'C', 'word-1-5': 'G',
+    'word-2-3': 'A', 'word-2-5': 'D7',
+    'word-3-1': 'G', 'word-3-3': 'G7', 'word-3-5': 'C', 'word-3-7': 'G',
+    'word-4-1': 'Em', 'word-4-3': 'C/D', 'word-4-5': 'G',
+  };
+
 // When lyrics are re-mapped (e.g. after adding section headers), chord ids
 // like "word-3-2" are line-position based, so inserting a header line shifts
 // every line below it. This carries each chord over to the same lyric line in
@@ -1191,17 +1203,12 @@ export default function App() {
     setPreferFlats(null);
   }, [songKey, transpose]);
   
-  const [inputText, setInputText] = useState("<i><b>Verse 1</b></i>\nAmazing grace, how sweet the sound _ _\nThat saved a wretch like me _\nI once was lost, but now am found _\nWas blind, but now I see _\n\n<i><b>Verse 2</b></i>\n'Twas grace that taught my heart to fear _ _\nAnd grace my fears relieved _\nHow precious did that grace appear _\nThe hour I first believed _");
+  const [inputText, setInputText] = useState(SAMPLE_LYRICS);
   
   const [lyricLines, setLyricLines] = useState([]);
   // Starter chords for the sample song (Amazing Grace, verse 1). Keys are
   // word ids: word-<line index>-<word index>, matching the default lyrics.
-  const [chordMap, setChordMap] = useState({
-    'word-1-0': 'G', 'word-1-1': 'G7', 'word-1-3': 'C', 'word-1-5': 'G',
-    'word-2-3': 'A', 'word-2-5': 'D7',
-    'word-3-1': 'G', 'word-3-3': 'G7', 'word-3-5': 'C', 'word-3-7': 'G',
-    'word-4-1': 'Em', 'word-4-3': 'C/D', 'word-4-5': 'G',
-  });
+  const [chordMap, setChordMap] = useState(SAMPLE_CHORDS);
   
   const [bRoot, setBRoot] = useState('G');
   const [bQual, setBQual] = useState(''); 
@@ -1502,8 +1509,24 @@ export default function App() {
     localStorage.setItem('mySongChart_activeSession', JSON.stringify(sessionData));
   }, [songTitle, artist, composer, songKey, capo, transpose, inputText, chordMap, customPalette, pdfTheme, displayFormat, chordAccentColor]);
 
+  const handleLoadSample = () => {
+    saveSnapshot();
+    setSongTitle("");
+    setArtist("");
+    setComposer("");
+    setSongKey("G");
+    setCapo("0");
+    setTranspose("0");
+    setInputText(SAMPLE_LYRICS);
+    setChordMap(SAMPLE_CHORDS);
+    setLyricLines(processLinesLogic(SAMPLE_LYRICS));
+    setCurrentChartId(null);
+  };
+
   const handleNewChart = () => {
-    if (window.confirm("Start a new chart? This will clear all lyrics and placed chords.")) {
+    // Nothing to lose on an already-empty chart, so skip the warning.
+    const isEmpty = !inputText.trim() && Object.keys(chordMap).length === 0;
+    if (isEmpty || window.confirm("Start a new chart? This will clear all lyrics and placed chords.")) {
       saveSnapshot();
       setSongTitle("");
       setArtist("");
@@ -2607,7 +2630,16 @@ export default function App() {
             </div>
 
             {lyricLines.length === 0 ? (
-              <p style={{ color: isLightMode ? '#9ca3af' : '#a1a1aa', textAlign: 'center', marginTop: '40px' }}>Paste your lyrics on the left and click "Map" to start charting.</p>
+              <div style={{ textAlign: 'center', marginTop: '40px' }}>
+                <p style={{ color: isLightMode ? '#9ca3af' : '#a1a1aa', margin: 0 }}>Paste your lyrics on the left and click "Map" to start charting.</p>
+                <button
+                  type="button"
+                  onClick={handleLoadSample}
+                  style={{ marginTop: '14px', background: 'none', border: 'none', color: '#3b82f6', textDecoration: 'underline', cursor: 'pointer', fontSize: '0.9375rem', fontWeight: 600, fontFamily: 'inherit' }}
+                >
+                  Or load the Amazing Grace sample
+                </button>
+              </div>
             ) : (
               <div style={{ width: '100%' }}>
                 {(() => { const firstWordLineId = lyricLines.find(l => !l.isSpacer && !l.isHeader)?.id; return lyricLines.map(line => (
