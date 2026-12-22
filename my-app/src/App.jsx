@@ -259,8 +259,8 @@ const getStyles = (isLight, pdfTheme) => {
     chordToken: { display: 'inline-flex', alignItems: 'center', padding: '6px 10px', margin: '4px', backgroundColor: '#2563eb', color: 'white', borderRadius: '6px', cursor: 'grab', fontWeight: 'bold', fontSize: '1rem', userSelect: 'none', gap: '6px', fontFamily: `'Cal Sans', ${FONT_STACK_SANS}` },
     lyricLine: { display: 'flex', flexWrap: 'wrap', width: '100%', marginBottom: pdfTheme === 'minimalist' ? '6px' : '11px', pageBreakInside: 'avoid', breakInside: 'avoid' },
     canvasWord: { display: 'inline-flex', flexDirection: 'column', margin: pdfTheme === 'minimalist' ? '0 8px 0 0' : '0 13px 0 0', minWidth: '24px', cursor: 'pointer', pageBreakInside: 'avoid', breakInside: 'avoid', ...spacingStyle },
-    dropZone: { height: pdfTheme === 'minimalist' ? '27px' : '32px', width: '100%', minWidth: '24px', borderRadius: '4px', display: 'flex', justifyContent: 'flex-start', alignItems: 'center', marginBottom: '2px', transition: 'all 0.1s' },
-    wordText: { fontSize: pdfTheme === 'minimalist' ? '1.0625rem' : '1.25rem', color: isLight ? '#111827' : '#e4e4e7', whiteSpace: 'pre', fontFamily: canvasFont, fontWeight: 400 },
+    dropZone: { height: pdfTheme === 'minimalist' ? '27px' : '32px', width: '100%', minWidth: '24px', borderRadius: '4px', display: 'flex', justifyContent: 'center', alignItems: 'center', marginBottom: '2px', transition: 'all 0.1s' },
+    wordText: { fontSize: pdfTheme === 'minimalist' ? '1.0625rem' : '1.25rem', color: isLight ? '#111827' : '#e4e4e7', whiteSpace: 'pre', textAlign: 'center', fontFamily: canvasFont, fontWeight: 400 },
     // clamp() scales the title down smoothly as the viewport narrows
     // (below ~520px wide it's shrinking; above that it's the full desktop
     // size) rather than clipping at a fixed 2.125rem - textOverflow/nowrap
@@ -3349,14 +3349,14 @@ export default function App() {
 
                               return (
                                 <div key={w.id} className="canvas-word" style={{ display: 'inline-flex', flexDirection: 'column', margin: pdfTheme === 'minimalist' ? '0 6px 0 0' : '0 10px 0 0', minWidth: isEmptyBeat ? (pdfTheme === 'minimalist' ? '22px' : '30px') : '18px', pageBreakInside: 'avoid', breakInside: 'avoid' }}>
-                                  <div style={{ height: `${18 * ts}px`, width: '100%', display: 'flex', justifyContent: 'flex-start', alignItems: 'center', marginBottom: '1px' }}>
+                                  <div style={{ height: `${18 * ts}px`, width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', marginBottom: '1px' }}>
                                     {displayChord && (
                                       <span style={{ color: chordColor, fontSize: `${14 * ts}px`, fontWeight: 'bold', fontFamily: getThemeFont(pdfTheme) }}>
                                         {displayChord}
                                       </span>
                                     )}
                                   </div>
-                                  <div className="word-text" style={{ fontSize: pdfTheme === 'minimalist' ? '10pt' : '12pt', color: isEmptyBeat ? 'transparent' : '#111827', whiteSpace: 'pre', fontFamily: getThemeFont(pdfTheme), fontWeight: w.isBold ? 'bold' : undefined, WebkitTextStroke: w.isBold ? '0.6px currentColor' : undefined, transform: w.isItalic ? 'skewX(-12deg)' : undefined, textDecoration: w.isUnderline ? 'underline' : undefined }}>
+                                  <div className="word-text" style={{ fontSize: pdfTheme === 'minimalist' ? '10pt' : '12pt', color: isEmptyBeat ? 'transparent' : '#111827', whiteSpace: 'pre', textAlign: 'center', fontFamily: getThemeFont(pdfTheme), fontWeight: w.isBold ? 'bold' : undefined, WebkitTextStroke: w.isBold ? '0.6px currentColor' : undefined, transform: w.isItalic ? 'skewX(-12deg)' : undefined, textDecoration: w.isUnderline ? 'underline' : undefined }}>
                                     {isEmptyBeat ? '_' : w.text}
                                   </div>
                                 </div>
