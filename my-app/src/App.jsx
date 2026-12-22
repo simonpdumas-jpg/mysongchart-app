@@ -221,8 +221,8 @@ const getStyles = (isLight, pdfTheme) => {
     canvasFont = "'Roboto Mono', 'SFMono-Regular', Consolas, 'Courier New', Courier, monospace";
     titleFont = "'Roboto Mono', 'SFMono-Regular', Consolas, 'Courier New', Courier, monospace";
   } else if (pdfTheme === 'real-book') {
-    canvasFont = "'Architects Daughter', 'Caveat', cursive";
-    titleFont = "'Architects Daughter', 'Caveat', cursive";
+    canvasFont = "'Kalam', 'Caveat', cursive";
+    titleFont = "'Kalam', 'Caveat', cursive";
   } else if (pdfTheme === 'elegance') {
     canvasFont = "'Lora', Georgia, 'Times New Roman', serif";
     titleFont = "'Lora', Georgia, 'Times New Roman', serif";
@@ -833,7 +833,7 @@ function DraggableCanvasChord({ wordId, text, isLight, pdfTheme, onFocus, chordA
 
   let fontStyle = `'Cal Sans', ${FONT_STACK_SANS}`;
   if (pdfTheme === 'classic-studio') fontStyle = "'Roboto Mono', 'SFMono-Regular', Consolas, 'Courier New', Courier, monospace";
-  if (pdfTheme === 'real-book') fontStyle = "'Architects Daughter', 'Caveat', cursive";
+  if (pdfTheme === 'real-book') fontStyle = "'Kalam', 'Caveat', cursive";
   if (pdfTheme === 'elegance') fontStyle = "'Lora', Georgia, 'Times New Roman', serif";
   if (pdfTheme === 'minimalist') fontStyle = `'Jost', ${FONT_STACK_SANS}`;
 
@@ -986,7 +986,7 @@ function DroppableWord({ id, word, assignedChord, isLight, pdfTheme, isFocused, 
       </div>
       {/* font-weight: bold and font-style: italic alone silently do nothing
           on several of this app's theme fonts (Cal Sans ships only one
-          static 600 weight and no italic; Architects Daughter only 400,
+          static 600 weight and no italic; Real Book (Kalam) now has a true bold, Lora no bold-italic,
           no italic either - confirmed via their actual @font-face
           declarations) - the browser has no bold/italic face to select
           and font-synthesis is disabled globally (index.css) for
@@ -2174,7 +2174,7 @@ export default function App() {
 
   const getThemeFont = (theme) => {
     if (theme === 'classic-studio') return "'Roboto Mono', 'SFMono-Regular', Consolas, 'Courier New', Courier, monospace";
-    if (theme === 'real-book') return "'Architects Daughter', 'Caveat', cursive";
+    if (theme === 'real-book') return "'Kalam', 'Caveat', cursive";
     if (theme === 'elegance') return "'Lora', Georgia, 'Times New Roman', serif";
     if (theme === 'minimalist') return `'Jost', ${FONT_STACK_SANS}`;
     return `'Cal Sans', ${FONT_STACK_SANS}`;
