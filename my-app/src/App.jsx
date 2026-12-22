@@ -90,13 +90,13 @@ const globalStyles = `
     display: none !important;
   }
   .pdf-export-mode .lyric-line {
-    margin-bottom: 6px !important; 
+    margin-bottom: calc(6px * var(--ts, 1)) !important; 
   }
   .pdf-export-mode .canvas-word {
-    margin-right: 8px !important;
+    margin-right: calc(8px * var(--ts, 1)) !important;
   }
   .pdf-export-mode .word-text {
-    font-size: 11pt !important;
+    font-size: calc(11pt * var(--ts, 1)) !important;
   }
   .avoid-break {
     page-break-inside: avoid !important;
@@ -221,8 +221,8 @@ const getStyles = (isLight, pdfTheme) => {
     canvasFont = "'Roboto Mono', 'SFMono-Regular', Consolas, 'Courier New', Courier, monospace";
     titleFont = "'Roboto Mono', 'SFMono-Regular', Consolas, 'Courier New', Courier, monospace";
   } else if (pdfTheme === 'real-book') {
-    canvasFont = "'Architects Daughter', 'Caveat', cursive";
-    titleFont = "'Architects Daughter', 'Caveat', cursive";
+    canvasFont = "'Kalam', 'Caveat', cursive";
+    titleFont = "'Kalam', 'Caveat', cursive";
   } else if (pdfTheme === 'elegance') {
     canvasFont = "'Lora', Georgia, 'Times New Roman', serif";
     titleFont = "'Lora', Georgia, 'Times New Roman', serif";
@@ -833,7 +833,7 @@ function DraggableCanvasChord({ wordId, text, isLight, pdfTheme, onFocus, chordA
 
   let fontStyle = `'Cal Sans', ${FONT_STACK_SANS}`;
   if (pdfTheme === 'classic-studio') fontStyle = "'Roboto Mono', 'SFMono-Regular', Consolas, 'Courier New', Courier, monospace";
-  if (pdfTheme === 'real-book') fontStyle = "'Architects Daughter', 'Caveat', cursive";
+  if (pdfTheme === 'real-book') fontStyle = "'Kalam', 'Caveat', cursive";
   if (pdfTheme === 'elegance') fontStyle = "'Lora', Georgia, 'Times New Roman', serif";
   if (pdfTheme === 'minimalist') fontStyle = `'Jost', ${FONT_STACK_SANS}`;
 
@@ -986,7 +986,7 @@ function DroppableWord({ id, word, assignedChord, isLight, pdfTheme, isFocused, 
       </div>
       {/* font-weight: bold and font-style: italic alone silently do nothing
           on several of this app's theme fonts (Cal Sans ships only one
-          static 600 weight and no italic; Architects Daughter only 400,
+          static 600 weight and no italic; Kalam has real 400 and 700 weights but
           no italic either - confirmed via their actual @font-face
           declarations) - the browser has no bold/italic face to select
           and font-synthesis is disabled globally (index.css) for
@@ -1096,6 +1096,26 @@ export default function App() {
   const [displayFormat, setDisplayFormat] = useState('letters');
   const [chordAccentColor, setChordAccentColor] = useState('#111827');
   const [showPreview, setShowPreview] = useState(false);
+  // Export text size (Small/Medium/Large/Extra Large). Medium is the default and
+  // matches the original output; the choice is remembered between visits.
+  const EXPORT_SIZES = [
+    { id: 'small', label: 'Small', scale: 0.9 },
+    { id: 'medium', label: 'Medium', scale: 1 },
+    { id: 'large', label: 'Large', scale: 1.2 },
+    { id: 'xlarge', label: 'Extra Large', scale: 1.4 },
+  ];
+  const [exportSize, setExportSize] = useState(() => {
+    try {
+      const saved = localStorage.getItem('mySongChart_exportSize');
+      return EXPORT_SIZES.some(o => o.id === saved) ? saved : 'medium';
+    } catch { return 'medium'; }
+  });
+  const chooseExportSize = (id) => {
+    setExportSize(id);
+    try { localStorage.setItem('mySongChart_exportSize', id); } catch { /* ignore */ }
+  };
+  const ts = (EXPORT_SIZES.find(o => o.id === exportSize) || EXPORT_SIZES[1]).scale;
+  const [pageEstimate, setPageEstimate] = useState(1);
   
   const [isPro, setIsPro] = useState(false);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
@@ -2110,6 +2130,19 @@ export default function App() {
     URL.revokeObjectURL(url);
   };
 
+  // Rough page count for the export preview (US Letter, 0.5in/0.5in side margins,
+  // 0.5in top and 0.8in bottom): the preview's width stands in for 7.5in.
+  useEffect(() => {
+    if (!showPreview) return undefined;
+    const t = setTimeout(() => {
+      const el = document.getElementById('pdf-preview-content');
+      if (!el || !el.clientWidth) return;
+      const pageHeightPx = el.clientWidth * ((11 - 1.3) / 7.5);
+      setPageEstimate(Math.max(1, Math.ceil((el.scrollHeight - 2) / pageHeightPx)));
+    }, 80);
+    return () => clearTimeout(t);
+  }, [showPreview, exportSize, lyricLines, chordMap, pdfTheme, songTitle, artist, composer, songKey, capo, transSteps, displayFormat]);
+
   const handleExportPDF = () => {
     if (!isPro && pdfTheme !== 'classic') {
       alert("Free plan users can preview all styles, but PDF downloads are restricted to the Classic theme. Upgrade to Pro ($4.99/mo) for Modern & Jazz PDF downloads.");
@@ -2141,7 +2174,7 @@ export default function App() {
 
   const getThemeFont = (theme) => {
     if (theme === 'classic-studio') return "'Roboto Mono', 'SFMono-Regular', Consolas, 'Courier New', Courier, monospace";
-    if (theme === 'real-book') return "'Architects Daughter', 'Caveat', cursive";
+    if (theme === 'real-book') return "'Kalam', 'Caveat', cursive";
     if (theme === 'elegance') return "'Lora', Georgia, 'Times New Roman', serif";
     if (theme === 'minimalist') return `'Jost', ${FONT_STACK_SANS}`;
     return `'Cal Sans', ${FONT_STACK_SANS}`;
@@ -3181,6 +3214,24 @@ export default function App() {
                 </div>
               </div>
 
+              <div style={{ padding: '10px 24px', backgroundColor: '#f9fafb', borderBottom: '1px solid #e5e7eb', display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '0.875rem', fontWeight: 600, color: '#374151' }}>Text size</span>
+                <div style={{ display: 'flex', gap: '6px' }}>
+                  {EXPORT_SIZES.map(o => (
+                    <button
+                      key={o.id}
+                      type="button"
+                      onClick={() => chooseExportSize(o.id)}
+                      aria-pressed={exportSize === o.id}
+                      style={{ padding: '5px 12px', borderRadius: '6px', cursor: 'pointer', fontSize: '0.8125rem', fontWeight: 600, border: exportSize === o.id ? '1px solid #3b82f6' : '1px solid #d1d5db', backgroundColor: exportSize === o.id ? '#3b82f6' : '#ffffff', color: exportSize === o.id ? '#ffffff' : '#374151' }}
+                    >
+                      {o.label}
+                    </button>
+                  ))}
+                </div>
+                <span style={{ marginLeft: 'auto', fontSize: '0.8125rem', color: '#6b7280' }}>About {pageEstimate} {pageEstimate === 1 ? 'page' : 'pages'}</span>
+              </div>
+
               <div style={{ flex: 1, padding: '40px', overflowY: 'auto', backgroundColor: '#ffffff', position: 'relative' }}>
                 
                 {!isPro && (
@@ -3235,7 +3286,7 @@ export default function App() {
                   </div>
                 )}
 
-                <div id="pdf-preview-content" className="pdf-export-mode" style={{ backgroundColor: '#ffffff', color: '#111827', position: 'relative', minHeight: '100%' }}>
+                <div id="pdf-preview-content" className="pdf-export-mode" style={{ backgroundColor: '#ffffff', color: '#111827', position: 'relative', minHeight: '100%', '--ts': ts }}>
                   
                   {!isPro && (
                     <div className="watermark-overlay">
@@ -3247,19 +3298,19 @@ export default function App() {
                     <div className="avoid-break" style={{ paddingBottom: '12px', marginBottom: '20px', borderBottom: '2px solid #111827' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                         <div style={{ display: 'flex', flexDirection: 'column', textAlign: 'left' }}>
-                          <h1 style={{ margin: '0 0 6px 0', fontSize: '32px', textAlign: 'left', fontFamily: getThemeFont(pdfTheme), fontWeight: 'bold', lineHeight: '1.15', letterSpacing: 'normal', wordSpacing: 'normal' }}>
+                          <h1 style={{ margin: '0 0 6px 0', fontSize: `${32 * ts}px`, textAlign: 'left', fontFamily: getThemeFont(pdfTheme), fontWeight: 'bold', lineHeight: '1.15', letterSpacing: 'normal', wordSpacing: 'normal' }}>
                             {songTitle || "Amazing Grace"}
                           </h1>
-                          <div style={{ fontStyle: 'italic', fontSize: '13px', color: '#4b5563', lineHeight: '1.2', fontFamily: getThemeFont(pdfTheme) }}>
+                          <div style={{ fontStyle: 'italic', fontSize: `${13 * ts}px`, color: '#4b5563', lineHeight: '1.2', fontFamily: getThemeFont(pdfTheme) }}>
                             <div>Written by {composer || "John Newton"}</div>
                             {(artist || "John Newton") !== (composer || "John Newton") && (
                               <div style={{ marginTop: '1px' }}>Performed by {artist || "John Newton"}</div>
                             )}
                           </div>
                         </div>
-                        <div style={{ textAlign: 'right', fontSize: '15px', fontWeight: 'bold', color: '#111827', fontFamily: getThemeFont(pdfTheme) }}>
+                        <div style={{ textAlign: 'right', fontSize: `${15 * ts}px`, fontWeight: 'bold', color: '#111827', fontFamily: getThemeFont(pdfTheme) }}>
                           <div>Key - {transposeString(songKey || "G", transSteps, preferFlats)}</div>
-                          {capo && capo !== "0" && <div style={{ fontSize: '13px', fontWeight: 'normal', marginTop: '2px', color: '#4b5563' }}>Capo {capo}</div>}
+                          {capo && capo !== "0" && <div style={{ fontSize: `${13 * ts}px`, fontWeight: 'normal', marginTop: '2px', color: '#4b5563' }}>Capo {capo}</div>}
                         </div>
                       </div>
                     </div>
@@ -3269,7 +3320,7 @@ export default function App() {
                         line.isSpacer ? (
                           <div key={line.id} style={{ height: '16px', width: '100%' }}></div>
                         ) : line.isHeader ? (
-                          <div key={line.id} className="avoid-break" style={{ width: '100%', textAlign: 'left', fontWeight: 'bold', fontSize: '15px', marginTop: '18px', marginBottom: '6px', color: '#111827', letterSpacing: '0.5px', textTransform: 'uppercase', fontFamily: getThemeFont(pdfTheme), WebkitTextStroke: line.isBold ? '0.6px currentColor' : undefined, transform: line.isItalic ? 'skewX(-12deg)' : undefined, transformOrigin: 'left', textDecoration: line.isUnderline ? 'underline' : undefined }}>
+                          <div key={line.id} className="avoid-break" style={{ width: '100%', textAlign: 'left', fontWeight: 'bold', fontSize: `${15 * ts}px`, marginTop: `${18 * ts}px`, marginBottom: '6px', color: '#111827', letterSpacing: '0.5px', textTransform: 'uppercase', fontFamily: getThemeFont(pdfTheme), WebkitTextStroke: line.isBold ? '0.6px currentColor' : undefined, transform: line.isItalic ? 'skewX(-12deg)' : undefined, transformOrigin: 'left', textDecoration: line.isUnderline ? 'underline' : undefined }}>
                             {line.text}
                           </div>
                         ) : (
@@ -3287,9 +3338,9 @@ export default function App() {
 
                               return (
                                 <div key={w.id} className="canvas-word" style={{ display: 'inline-flex', flexDirection: 'column', margin: pdfTheme === 'minimalist' ? '0 6px 0 0' : '0 10px 0 0', minWidth: isEmptyBeat ? (pdfTheme === 'minimalist' ? '22px' : '30px') : '18px', pageBreakInside: 'avoid', breakInside: 'avoid' }}>
-                                  <div style={{ height: pdfTheme === 'minimalist' ? '14px' : '18px', width: '100%', display: 'flex', justifyContent: 'flex-start', alignItems: 'center', marginBottom: '1px' }}>
+                                  <div style={{ height: `${18 * ts}px`, width: '100%', display: 'flex', justifyContent: 'flex-start', alignItems: 'center', marginBottom: '1px' }}>
                                     {displayChord && (
-                                      <span style={{ color: chordColor, fontSize: pdfTheme === 'minimalist' ? '12px' : '14px', fontWeight: 'bold', fontFamily: getThemeFont(pdfTheme) }}>
+                                      <span style={{ color: chordColor, fontSize: `${14 * ts}px`, fontWeight: 'bold', fontFamily: getThemeFont(pdfTheme) }}>
                                         {displayChord}
                                       </span>
                                     )}
