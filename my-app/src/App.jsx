@@ -1331,6 +1331,9 @@ export default function App() {
   const builtChordAbsolute = `${bRoot}${bQual}${bBass ? '/' + bBass : ''}`;
 
   const [focusedWordId, setFocusedWordId] = useState(null);
+  const [focusedHeaderId, setFocusedHeaderId] = useState(null);
+  const [formatWholeLine, setFormatWholeLine] = useState(false);
+  const applyFormatRef = useRef(null);
   const [isAltPressed, setIsAltPressed] = useState(false);
 
   // --- UNDO / REDO HISTORY ENGINE ---
@@ -1419,8 +1422,11 @@ export default function App() {
         // parseFormattedWords' word-splitting (which anchors a tag's flags
         // to whichever word it's adjacent to - a "[" sitting right against
         // "<i>" with no space would otherwise swallow it).
-        const isBold = /<b>/i.test(sanitized);
-        const isItalic = /<i>/i.test(sanitized);
+        // A header with no formatting tags at all gets the default look
+        // (bold + italic). Once any tag is present, the tags decide.
+        const hasAnyTag = /<[biu]>/i.test(sanitized);
+        const isBold = hasAnyTag ? /<b>/i.test(sanitized) : true;
+        const isItalic = hasAnyTag ? /<i>/i.test(sanitized) : true;
         const isUnderline = /<u>/i.test(sanitized);
         return { id: `line-${lineIndex}`, isSpacer: false, isHeader: true, text: cleanText, words: [], isBold, isItalic, isUnderline };
       }
@@ -1810,6 +1816,18 @@ export default function App() {
         setShowPreview((prev) => !prev);
       }
 
+      // Bold / Italic / Underline on the canvas: Cmd+B / I / U
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && ['b', 'i', 'u'].includes(e.key.toLowerCase())) {
+        const activeEl = document.activeElement;
+        const activeTag = activeEl?.tagName?.toLowerCase();
+        // The focused word's own chord input counts as the canvas, not a text field.
+        const inCanvas = !!activeEl?.closest?.('.column-center');
+        if (activeTag !== 'textarea' && (activeTag !== 'input' || inCanvas) && applyFormatRef.current) {
+          const flag = { b: 'isBold', i: 'isItalic', u: 'isUnderline' }[e.key.toLowerCase()];
+          if (applyFormatRef.current(flag)) e.preventDefault();
+        }
+      }
+
       // Select All Chords: Cmd+A / Ctrl+A
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'a') {
         const activeTag = document.activeElement?.tagName?.toLowerCase();
@@ -1848,6 +1866,7 @@ export default function App() {
         if (showHelpModal) setShowHelpModal(false);
         if (showChartsModal) setShowChartsModal(false);
         setSelectedWordIds([]);
+        setFocusedHeaderId(null);
       }
     };
 
@@ -2098,6 +2117,82 @@ export default function App() {
       setFocusedWordId(id);
     }
   };
+
+
+  // --- CANVAS FORMATTING (bold / italic / underline) ---
+  // Formatting is stored in the lyrics text as <b>/<i>/<u> tags, same as ever,
+  // so saving, undo and Map Lyrics keep working. The canvas buttons just write
+  // those tags for you: a word, a whole line, or a section header.
+  const getFormatTargets = () => {
+    if (focusedHeaderId) {
+      const h = lyricLines.find(l => l.id === focusedHeaderId && l.isHeader);
+      return h ? { header: h, words: [] } : null;
+    }
+    const ids = selectedWordIds.length > 0 ? selectedWordIds : (focusedWordId ? [focusedWordId] : []);
+    const baseIds = [...new Set(ids.map(id => id.replace(/~2$/, '')))];
+    const words = [];
+    lyricLines.forEach(l => { if (!l.isSpacer && !l.isHeader) l.words.forEach(w => { if (baseIds.includes(w.id)) words.push(w); }); });
+    return words.length ? { header: null, words } : null;
+  };
+
+  const lineSignature = (lines) => JSON.stringify(lines.map(l => l.isSpacer ? 's' : l.isHeader ? ['h', l.text] : l.words.map(w => w.text)));
+
+  const applyCanvasFormat = (flag, wholeLine = formatWholeLine) => {
+    const targets = getFormatTargets();
+    if (!targets) return false;
+    const rawLines = inputText.split('\n');
+    const fresh = processLinesLogic(inputText);
+    if (lineSignature(fresh) !== lineSignature(lyricLines)) {
+      window.alert('Your lyrics box has changes the canvas has not picked up yet. Click "Map Lyrics to Canvas" first, then format.');
+      return true;
+    }
+    const clean = (t) => t.trim().replace(/[\u200B-\u200D\uFEFF]/g, '').replace(/<\/?[biu]>/gi, '');
+    const tagWrap = (text, b, i, u) => {
+      let out = text;
+      if (b) out = `<b>${out}</b>`;
+      if (u) out = `<u>${out}</u>`;
+      if (i) out = `<i>${out}</i>`;
+      return out;
+    };
+    const next = rawLines.slice();
+    if (targets.header) {
+      const h = targets.header;
+      const n = parseInt(h.id.replace('line-', ''), 10);
+      const on = !h[flag];
+      const b = flag === 'isBold' ? on : h.isBold, i = flag === 'isItalic' ? on : h.isItalic, u = flag === 'isUnderline' ? on : h.isUnderline;
+      // Headers are always written with a bold tag so "no tags" can keep meaning "default look".
+      next[n] = tagWrap(clean(rawLines[n]), true, i, u);
+    } else {
+      let words = targets.words;
+      if (wholeLine) {
+        const lineIds = new Set(words.map(w => w.id.split('-')[1]));
+        words = lyricLines.flatMap(l => (!l.isSpacer && !l.isHeader && l.id && lineIds.has(l.id.replace('line-', ''))) ? l.words : []);
+      }
+      const ids = new Set(words.map(w => w.id));
+      const on = !words.every(w => w[flag]);
+      const touchedLines = new Set(words.map(w => w.id.split('-')[1]));
+      lyricLines.forEach(l => {
+        if (l.isSpacer || l.isHeader) return;
+        const n = l.id.replace('line-', '');
+        if (!touchedLines.has(n)) return;
+        const ws = l.words.map(w => ({ text: w.text, isBold: w.isBold, isItalic: w.isItalic, isUnderline: w.isUnderline, ...(ids.has(w.id) ? { [flag]: on } : {}) }));
+        const runs = [];
+        ws.forEach(w => {
+          const key = `${+!!w.isBold}${+!!w.isItalic}${+!!w.isUnderline}`;
+          const last = runs[runs.length - 1];
+          if (last && last.key === key) last.texts.push(w.text);
+          else runs.push({ key, w, texts: [w.text] });
+        });
+        next[parseInt(n, 10)] = runs.map(r => tagWrap(r.texts.join(' '), r.w.isBold, r.w.isItalic, r.w.isUnderline)).join(' ');
+      });
+    }
+    const newText = next.join('\n');
+    saveSnapshot();
+    setInputText(newText);
+    setLyricLines(processLinesLogic(newText));
+    return true;
+  };
+  applyFormatRef.current = applyCanvasFormat;
 
   const handleChordClick = (chordId) => {
     if (!focusedWordId) return;
@@ -2645,7 +2740,7 @@ export default function App() {
           />
 
           {/* CENTER CANVAS COLUMN */}
-          <div className={`column-center ${activeMobileTab === 'chart' ? 'mobile-show-active' : 'mobile-hide'}`} style={{ ...styles.columnCenter, flex: 1 }} onClick={() => setFocusedWordId(null)}>
+          <div className={`column-center ${activeMobileTab === 'chart' ? 'mobile-show-active' : 'mobile-hide'}`} style={{ ...styles.columnCenter, flex: 1 }} onClick={() => { setFocusedWordId(null); setFocusedHeaderId(null); }}>
 
             <div id="action-bar" style={{ display: 'flex', gap: '10px', alignItems: 'center', justifyContent: 'center', marginBottom: '24px', flexWrap: 'wrap', width: '100%' }}>
               <button type="button" className="top-action-btn" style={{ ...styles.actionButton, flex: 1, maxWidth: '140px', textAlign: 'center' }} onClick={handleNewChart}>
@@ -2795,11 +2890,41 @@ export default function App() {
               </div>
             ) : (
               <div style={{ width: '100%' }}>
+                {(() => {
+                  const fmt = getFormatTargets();
+                  if (!fmt) return null;
+                  const isHdr = !!fmt.header;
+                  const items = isHdr ? [fmt.header] : fmt.words;
+                  const btn = (flag, label, extra) => {
+                    const active = items.length > 0 && items.every(x => x[flag]);
+                    return (
+                      <button
+                        key={flag}
+                        type="button"
+                        aria-label={`Toggle ${label}`}
+                        title={`${label} (${typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform) ? 'Cmd' : 'Ctrl'}+${label[0]})`}
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={(e) => { e.stopPropagation(); applyCanvasFormat(flag); }}
+                        style={{ width: '32px', height: '30px', borderRadius: '6px', border: `1px solid ${active ? '#3b82f6' : (isLightMode ? '#d1d5db' : '#3f3f46')}`, backgroundColor: active ? '#3b82f6' : (isLightMode ? '#ffffff' : '#27272a'), color: active ? '#fff' : (isLightMode ? '#374151' : '#e4e4e7'), cursor: 'pointer', fontSize: '0.95rem', fontFamily: 'inherit', ...extra }}
+                      >{label[0]}</button>
+                    );
+                  };
+                  return (
+                    <div onClick={(e) => e.stopPropagation()} style={{ position: 'sticky', top: '8px', zIndex: 30, display: 'flex', gap: '6px', alignItems: 'center', width: 'fit-content', margin: '0 auto 10px', padding: '5px 8px', borderRadius: '8px', backgroundColor: isLightMode ? '#f9fafb' : '#18181b', border: `1px solid ${isLightMode ? '#e5e7eb' : '#3f3f46'}`, boxShadow: '0 2px 8px rgba(0,0,0,0.12)' }}>
+                      {!isHdr && btn('isBold', 'Bold', { fontWeight: 'bold' })}
+                      {btn('isItalic', 'Italic', { fontStyle: 'italic' })}
+                      {btn('isUnderline', 'Underline', { textDecoration: 'underline' })}
+                      {!isHdr && (
+                        <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={(e) => { e.stopPropagation(); setFormatWholeLine(v => !v); }} title="Apply to the whole line" style={{ height: '30px', padding: '0 8px', borderRadius: '6px', border: `1px solid ${formatWholeLine ? '#3b82f6' : (isLightMode ? '#d1d5db' : '#3f3f46')}`, backgroundColor: formatWholeLine ? '#3b82f6' : 'transparent', color: formatWholeLine ? '#fff' : (isLightMode ? '#4b5563' : '#a1a1aa'), cursor: 'pointer', fontSize: '0.75rem', fontFamily: 'inherit' }}>Whole line</button>
+                      )}
+                    </div>
+                  );
+                })()}
                 {(() => { const firstWordLineId = lyricLines.find(l => !l.isSpacer && !l.isHeader)?.id; return lyricLines.map(line => (
                   line.isSpacer ? (
                     <div key={line.id} style={{ height: '16px', width: '100%' }}></div>
                   ) : line.isHeader ? (
-                    <div key={line.id} style={{ width: '100%', textAlign: 'left', fontWeight: 'bold', fontSize: '1.125rem', marginTop: '24px', marginBottom: '8px', color: isLightMode ? '#1f2937' : '#f4f4f5', fontFamily: getThemeFont(pdfTheme), WebkitTextStroke: line.isBold ? '0.6px currentColor' : undefined, transform: line.isItalic ? 'skewX(-12deg)' : undefined, transformOrigin: 'left', textDecoration: line.isUnderline ? 'underline' : undefined }}>
+                    <div key={line.id} onClick={(e) => { e.stopPropagation(); setFocusedHeaderId(line.id); setFocusedWordId(null); setSelectedWordIds([]); }} title="Click to format this header" style={{ cursor: 'pointer', outline: focusedHeaderId === line.id ? '2px solid #3b82f6' : 'none', outlineOffset: '3px', borderRadius: '4px', width: '100%', textAlign: 'left', fontWeight: 'bold', fontSize: '1.125rem', marginTop: '24px', marginBottom: '8px', color: isLightMode ? '#1f2937' : '#f4f4f5', fontFamily: getThemeFont(pdfTheme), WebkitTextStroke: line.isBold ? '0.6px currentColor' : undefined, transform: line.isItalic ? 'skewX(-12deg)' : undefined, transformOrigin: 'left', textDecoration: line.isUnderline ? 'underline' : undefined }}>
                       {line.text}
                     </div>
                   ) : (
@@ -2822,6 +2947,7 @@ export default function App() {
                             onToggleSplit={handleToggleSplit}
                             onFocus={(wordId) => {
                               setFocusedWordId(wordId);
+                              setFocusedHeaderId(null);
                               setSelectedWordIds([]);
                             }}
                             isBold={w.isBold}
