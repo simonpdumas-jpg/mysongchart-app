@@ -3,7 +3,7 @@ import React, { useEffect, useLayoutEffect, useState } from 'react';
 // Kept separate from App.jsx so the tour is a self-contained overlay: it only
 // reads target elements via the data-tour attributes placed on existing UI,
 // and never touches the app's own layout, styles, or state beyond the small
-// amount of wiring in App.jsx (open/step state + the six data-tour markers).
+// amount of wiring in App.jsx (open/step state + the six data-tour markers). It never blocks clicks.
 
 const STORAGE_KEY = 'mySongChart_hasSeenOnboarding';
 
@@ -30,31 +30,31 @@ export const ONBOARDING_STEPS = [
   {
     target: '[data-tour="lyrics-textarea"]',
     title: 'Paste your lyrics',
-    body: "Start here — paste or type your lyrics, with section headers like Verse or Chorus on their own lines.",
+    body: "Go ahead and try it: paste or type your lyrics here, with section headers like Verse or Chorus on their own lines. Then click Map Lyrics to Canvas.",
     placement: 'right',
   },
   {
     target: '[data-tour="song-info"]',
     title: 'Edit your song info',
-    body: "The title, songwriter, and artist are all editable right here — just click and type directly on the chart to change them.",
+    body: "Try it: click the title, songwriter or artist right on the chart and type to change them.",
     placement: 'bottom',
   },
   {
     target: '[data-tour="key-field"]',
     title: 'Set your key',
-    body: "Once you set a key, that key's common chords will appear below in “Key Chords” for quick access.",
+    body: "Pick your key here. Once it's set, that key's common chords appear below in “Key Chords” for quick access.",
     placement: 'bottom',
   },
   {
     target: '[data-tour="chord-boxes"]',
     title: 'Add chords to your lyrics',
-    body: "Drag a chord onto a box, or just click and type your own — whatever's fastest for you!",
+    body: "Try it: drag a chord onto a box, or click a box and type your own. Whatever's fastest for you!",
     placement: 'bottom',
   },
   {
     target: '[data-tour="appearance-section"]',
     title: 'Choose a design style',
-    body: "Pick how your chart looks — the style and chord color you choose here carry through to your export.",
+    body: "Try a few styles. The style and chord color you choose here carry through to your export.",
     placement: 'right',
   },
   {
@@ -175,14 +175,13 @@ export default function OnboardingTour({ isOpen, stepIndex, isLightMode, onNext,
 
   return (
     <>
-      {/* Full-viewport click blocker so the tour can't be interacted around */}
-      <div
-        style={{ position: 'fixed', inset: 0, zIndex: 3000, background: 'transparent' }}
-        onClick={(e) => e.stopPropagation()}
-      />
+      {/* No click blocker on purpose: the tour is a guide, not a lock. The
+          dimming and spotlight below are pointer-events:none, so people can
+          paste lyrics, type, drag chords and click the real app while a step
+          is showing. Only the step card itself takes clicks. */}
 
       {/* Spotlight ring + dimmed backdrop (box-shadow spread trick, purely
-          decorative - the blocker above already handles interaction). */}
+          decorative and click-through). */}
       {targetRect && (
         <div
           style={{
@@ -192,7 +191,7 @@ export default function OnboardingTour({ isOpen, stepIndex, isLightMode, onNext,
             width: targetRect.width + SPOTLIGHT_PADDING * 2,
             height: targetRect.height + SPOTLIGHT_PADDING * 2,
             borderRadius: '10px',
-            boxShadow: '0 0 0 3px #3b82f6, 0 0 0 9999px rgba(0, 0, 0, 0.6)',
+            boxShadow: '0 0 0 3px #3b82f6, 0 0 0 9999px rgba(0, 0, 0, 0.35)',
             zIndex: 3001,
             pointerEvents: 'none',
             transition: 'top 0.2s ease, left 0.2s ease, width 0.2s ease, height 0.2s ease',
@@ -200,7 +199,7 @@ export default function OnboardingTour({ isOpen, stepIndex, isLightMode, onNext,
         />
       )}
       {!targetRect && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 3001, background: 'rgba(0, 0, 0, 0.6)', pointerEvents: 'none' }} />
+        <div style={{ position: 'fixed', inset: 0, zIndex: 3001, background: 'rgba(0, 0, 0, 0.35)', pointerEvents: 'none' }} />
       )}
 
       {/* Popover card */}
