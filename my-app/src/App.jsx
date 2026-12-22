@@ -986,7 +986,7 @@ function DroppableWord({ id, word, assignedChord, isLight, pdfTheme, isFocused, 
       </div>
       {/* font-weight: bold and font-style: italic alone silently do nothing
           on several of this app's theme fonts (Cal Sans ships only one
-          static 600 weight and no italic; Real Book (Kalam) now has a true bold, Lora no bold-italic,
+          static 600 weight and no italic; Kalam has real 400 and 700 weights but
           no italic either - confirmed via their actual @font-face
           declarations) - the browser has no bold/italic face to select
           and font-synthesis is disabled globally (index.css) for
