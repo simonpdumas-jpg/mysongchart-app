@@ -3417,7 +3417,7 @@ export default function App() {
                     padding: '20px',
                     textAlign: 'center'
                   }}>
-                    <div style={{
+                    <div className="export-lock-card" style={{
                       backgroundColor: '#1E293B',
                       color: '#FFFFFF',
                       padding: '24px 32px',
@@ -3425,7 +3425,7 @@ export default function App() {
                       boxShadow: '0 10px 25px rgba(0,0,0,0.2)',
                       maxWidth: '420px'
                     }}>
-                      <div className="export-lock-card" style={{ marginBottom: '8px', display: 'flex', justifyContent: 'center' }}><LockIcon size={28} /></div>
+                      <div style={{ marginBottom: '8px', display: 'flex', justifyContent: 'center' }}><LockIcon size={28} /></div>
                       <h3 style={{ fontSize: '1.25rem', fontWeight: 'bold', marginBottom: '8px' }}>Preview Blurred</h3>
                       <p style={{ fontSize: '0.9375rem', color: '#94A3B8', marginBottom: '16px', lineHeight: '1.4', textWrap: 'balance' }}>
                         Upgrade to <strong>Pro</strong> to view full unblurred previews and download clean, watermark-free PDFs.
