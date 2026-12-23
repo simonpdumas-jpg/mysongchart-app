@@ -305,7 +305,7 @@ const getStyles = (isLight, pdfTheme) => {
   }
 
   return {
-    container: { display: 'flex', flexDirection: 'column', height: '100vh', maxHeight: '100vh', fontFamily: `'Cal Sans', ${FONT_STACK_SANS}`, backgroundColor: isLight ? '#f3f4f6' : '#18181b', color: isLight ? '#1f2937' : '#e4e4e7', transition: 'all 0.3s' },
+    container: { display: 'flex', flexDirection: 'column', height: '100dvh', maxHeight: '100dvh', fontFamily: `'Cal Sans', ${FONT_STACK_SANS}`, backgroundColor: isLight ? '#f3f4f6' : '#18181b', color: isLight ? '#1f2937' : '#e4e4e7', transition: 'all 0.3s' },
     topHeaderBar: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0, padding: '10px 24px', gap: '12px', borderBottom: `1px solid ${isLight ? '#e5e7eb' : '#27272a'}`, backgroundColor: isLight ? '#ffffff' : '#18181b' },
     columnLeft: { padding: '24px', borderRight: `1px solid ${isLight ? '#e5e7eb' : '#27272a'}`, display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, boxSizing: 'border-box', backgroundColor: isLight ? '#ffffff' : '#18181b', overflowY: 'auto' },
     columnCenter: { flex: 1, minWidth: 0, height: '100%', minHeight: 0, boxSizing: 'border-box', paddingTop: '24px', paddingRight: '28px', paddingBottom: '36px', paddingLeft: '28px', overflowY: 'auto', backgroundColor: isLight ? '#ffffff' : '#09090b', fontFamily: canvasFont, position: 'relative' },
