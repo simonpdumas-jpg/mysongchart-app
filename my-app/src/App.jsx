@@ -3,7 +3,7 @@ import { DndContext, useDraggable, useDroppable, useSensor, useSensors, PointerS
 import html2pdf from 'html2pdf.js';
 import { SignedIn, SignedOut, SignInButton, UserButton, useUser, useClerk } from '@clerk/clerk-react';
 import OnboardingTour, { ONBOARDING_STEPS, hasSeenOnboarding, markOnboardingSeen } from './Onboarding.jsx';
-import { HelpCircle, Compass, Download, Undo2, Redo2 } from 'lucide-react';
+import { HelpCircle, Compass, Monitor, Download, Undo2, Redo2 } from 'lucide-react';
 import { useSupabaseClient, listCharts, loadChart, saveChart, deleteChart } from './supabaseClient.js';
 import ChordTray, { ChordKeysButton, useIsPhone } from './ChordTray.jsx';
 
@@ -207,6 +207,52 @@ const globalStyles = `
     }
     .header-controls {
       gap: 6px !important;
+    }
+  }
+
+  .export-mobile-footer {
+    display: none;
+  }
+
+  /* Phones: the export header can't fit three buttons in a row, so the
+     PDF download moves to a full-width button pinned at the bottom. */
+  @media (max-width: 600px) {
+    .export-overlay {
+      padding: 6px !important;
+    }
+    .export-modal {
+      height: 96vh !important;
+      height: 96dvh !important;
+    }
+    .export-header {
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 12px 14px !important;
+    }
+    .export-header-actions {
+      width: 100%;
+      justify-content: space-between;
+    }
+    .export-header-pdf {
+      display: none !important;
+    }
+    .export-preview-scroll {
+      padding: 16px !important;
+    }
+    .export-mobile-footer {
+      display: block;
+    }
+    .export-header > span {
+      flex-wrap: wrap;
+    }
+    .export-lock-card {
+      padding: 12px 14px !important;
+    }
+    .export-lock-card p {
+      margin-bottom: 10px !important;
+    }
+    .export-lock-card > div:first-child {
+      display: none !important;
     }
   }
 `;
@@ -1231,7 +1277,9 @@ export default function App() {
   const [chartSavedNotice, setChartSavedNotice] = useState(false);
 
   useEffect(() => {
-    if (!hasSeenOnboarding()) {
+    // Don't open the tour by itself on phones; the compass button still starts it.
+    const isPhoneScreen = window.matchMedia('(max-width: 600px), (max-height: 500px) and (pointer: coarse)').matches;
+    if (!isPhoneScreen && !hasSeenOnboarding()) {
       setShowOnboarding(true);
     }
   }, []);
@@ -2433,15 +2481,17 @@ export default function App() {
             className="mobile-desktop-banner"
             style={{
               display: 'none',
+              position: 'relative',
               alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '10px',
-              backgroundColor: '#fef3c7',
-              color: '#92400e',
-              borderBottom: '1px solid #fde68a',
-              padding: '8px 14px',
+              justifyContent: 'center',
+              gap: '8px',
+              backgroundColor: isLightMode ? '#eff6ff' : '#172554',
+              color: isLightMode ? '#2563eb' : '#bfdbfe',
+              borderBottom: `1px solid ${isLightMode ? '#dbeafe' : '#1e3a8a'}`,
+              padding: '10px 40px',
               fontSize: '0.875rem',
               fontFamily: `'Cal Sans', ${FONT_STACK_SANS}`,
+              textAlign: 'center',
               flexShrink: 0,
               zIndex: 150,
               width: '100%',
@@ -2449,25 +2499,13 @@ export default function App() {
               alignSelf: 'stretch',
             }}
           >
-
-            <span style={{ lineHeight: '1.3' }}>
-              🖥️ MySongChart works best on desktop. Mobile support is limited.
-            </span>
+            <Monitor size={16} strokeWidth={2.25} aria-hidden="true" />
+            <span style={{ lineHeight: '1.3' }}>Even better on desktop</span>
             <button
               type="button"
               onClick={dismissMobileDesktopNotice}
               aria-label="Dismiss"
-              style={{
-                background: 'none',
-                border: 'none',
-                color: '#92400e',
-                fontSize: '1.125rem',
-                fontWeight: 'bold',
-                cursor: 'pointer',
-                flexShrink: 0,
-                padding: '0 2px',
-                lineHeight: '1',
-              }}
+              style={{ position: 'absolute', right: '8px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'inherit', fontSize: '1rem', fontWeight: 'bold', cursor: 'pointer', padding: '4px 8px' }}
             >
               ✕
             </button>
@@ -3412,17 +3450,17 @@ export default function App() {
 
         {/* EXPORT CHART PREVIEW MODAL */}
         {showPreview && (
-          <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', backgroundColor: 'rgba(0,0,0,0.8)', zIndex: 1000, display: 'flex', justifyContent: 'center', alignItems: 'center', padding: '40px', boxSizing: 'border-box' }}>
-            <div style={{ backgroundColor: '#ffffff', color: '#111827', width: '100%', maxWidth: '800px', height: '85vh', borderRadius: '12px', display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5)' }}>
+          <div className="export-overlay" style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100dvh', backgroundColor: 'rgba(0,0,0,0.8)', zIndex: 1000, display: 'flex', justifyContent: 'center', alignItems: 'center', padding: '40px', boxSizing: 'border-box' }}>
+            <div className="export-modal" style={{ backgroundColor: '#ffffff', color: '#111827', width: '100%', maxWidth: '800px', height: '85vh', borderRadius: '12px', display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5)' }}>
               
-              <div style={{ padding: '16px 24px', backgroundColor: '#f3f4f6', borderBottom: '1px solid #e5e7eb', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div className="export-header" style={{ padding: '16px 24px', backgroundColor: '#f3f4f6', borderBottom: '1px solid #e5e7eb', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ fontWeight: '600', fontSize: '1.125rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
                   Export Chart ({THEME_LABELS[pdfTheme] || pdfTheme} Style) {!isPro && (<><span>—</span> <LockIcon size={13} style={{ opacity: 0.7 }} /> <span>Free Preview</span></>)}
                 </span>
-                <div style={{ display: 'flex', gap: '12px' }}>
+                <div className="export-header-actions" style={{ display: 'flex', gap: '12px' }}>
                   <button type="button" onClick={() => setShowPreview(false)} style={{ padding: '8px 16px', backgroundColor: '#e5e5eb', color: '#374151', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: '600' }}>Cancel (Esc)</button>
                   <button type="button" onClick={handleExportChordPro} style={{ padding: '8px 16px', backgroundColor: '#3b82f6', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '6px' }}>{!isPro && <LockIcon size={12} />}Export ChordPro</button>
-                  <button type="button" onClick={handleExportPDF} style={{ padding: '8px 16px', backgroundColor: '#10b981', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: '600' }}>Confirm & Download PDF</button>
+                  <button type="button" className="export-header-pdf" onClick={handleExportPDF} style={{ padding: '8px 16px', backgroundColor: '#10b981', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: '600' }}>Confirm & Download PDF</button>
                 </div>
               </div>
 
@@ -3444,7 +3482,7 @@ export default function App() {
                 <span style={{ marginLeft: 'auto', fontSize: '0.8125rem', color: '#6b7280' }}>About {pageEstimate} {pageEstimate === 1 ? 'page' : 'pages'}</span>
               </div>
 
-              <div style={{ flex: 1, padding: '40px', overflowY: 'auto', backgroundColor: '#ffffff', position: 'relative' }}>
+              <div className="export-preview-scroll" style={{ flex: 1, minHeight: 0, padding: '40px', overflowY: 'auto', backgroundColor: '#ffffff', position: 'relative' }}>
                 
                 {!isPro && (
                   <div style={{
@@ -3464,7 +3502,7 @@ export default function App() {
                     padding: '20px',
                     textAlign: 'center'
                   }}>
-                    <div style={{
+                    <div className="export-lock-card" style={{
                       backgroundColor: '#1E293B',
                       color: '#FFFFFF',
                       padding: '24px 32px',
@@ -3595,6 +3633,10 @@ export default function App() {
                   </div>
 
                 </div>
+              </div>
+
+              <div className="export-mobile-footer" style={{ padding: '12px 14px', borderTop: '1px solid #e5e7eb', backgroundColor: '#f9fafb' }}>
+                <button type="button" onClick={handleExportPDF} style={{ width: '100%', padding: '12px', backgroundColor: '#10b981', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: '600', fontSize: '1rem' }}>Download PDF</button>
               </div>
 
             </div>
