@@ -5,7 +5,7 @@ import { SignedIn, SignedOut, SignInButton, UserButton, useUser, useClerk } from
 import OnboardingTour, { ONBOARDING_STEPS, hasSeenOnboarding, markOnboardingSeen } from './Onboarding.jsx';
 import { HelpCircle, Compass, Download, Undo2, Redo2 } from 'lucide-react';
 import { useSupabaseClient, listCharts, loadChart, saveChart, deleteChart } from './supabaseClient.js';
-import ChordTray, { useIsPhone } from './ChordTray.jsx';
+import ChordTray, { ChordKeysButton, useIsPhone } from './ChordTray.jsx';
 
 const LockIcon = ({ size = 12, style = {}, className = "" }) => (
   <svg 
@@ -2029,6 +2029,26 @@ export default function App() {
     setUseKeyboard(true);
   };
 
+  const switchToChordKeys = () => {
+    const input = document.querySelector('input[data-chord-input]');
+    if (input) {
+      // Refocusing with inputMode none drops the phone keyboard.
+      input.inputMode = 'none';
+      input.blur();
+      input.focus({ preventScroll: true });
+    }
+    setUseKeyboard(false);
+  };
+
+  // After "/", the tray offers all twelve notes, spelled to suit the key.
+  const chordInBox = (focusedWordId && chordMap[focusedWordId]) || '';
+  const bassNotes = chordInBox.endsWith('/')
+    ? (getKeyDefaultPrefersFlats(songKey)
+        ? ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B']
+        : ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
+      ).map(note => formatChordDisplay(note, songKey, transSteps, displayFormat, preferFlats))
+    : null;
+
   // Opens Stripe's hosted customer portal (update card, switch plan, cancel).
   const openBillingPortal = async () => {
     try {
@@ -3363,6 +3383,7 @@ export default function App() {
               isLight={isLightMode}
               format={displayFormat}
               chips={[...new Set([...scaleChords, ...customPalette])].map(chord => ({ chord, label: formatChordDisplay(chord, songKey, transSteps, displayFormat, preferFlats) }))}
+              bassNotes={bassNotes}
               onChip={handleChordClick}
               onType={typeFromTray}
               onDelete={() => pressKey('Backspace')}
@@ -3371,6 +3392,10 @@ export default function App() {
               fontFamily={`'Cal Sans', ${FONT_STACK_SANS}`}
             />
           </>
+        )}
+
+        {isPhone && useKeyboard && focusedWordId && activeMobileTab === 'chart' && (
+          <ChordKeysButton onClick={switchToChordKeys} fontFamily={`'Cal Sans', ${FONT_STACK_SANS}`} />
         )}
 
         {/* EXPORT CHART PREVIEW MODAL */}
