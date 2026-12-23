@@ -241,6 +241,15 @@ const globalStyles = `
     .export-mobile-footer {
       display: block;
     }
+    .export-header > span {
+      flex-wrap: wrap;
+    }
+    .export-lock-card {
+      padding: 14px 16px !important;
+    }
+    .export-lock-card > div:first-child {
+      display: none !important;
+    }
   }
 `;
 
@@ -3416,7 +3425,7 @@ export default function App() {
                       boxShadow: '0 10px 25px rgba(0,0,0,0.2)',
                       maxWidth: '420px'
                     }}>
-                      <div style={{ marginBottom: '8px', display: 'flex', justifyContent: 'center' }}><LockIcon size={28} /></div>
+                      <div className="export-lock-card" style={{ marginBottom: '8px', display: 'flex', justifyContent: 'center' }}><LockIcon size={28} /></div>
                       <h3 style={{ fontSize: '1.25rem', fontWeight: 'bold', marginBottom: '8px' }}>Preview Blurred</h3>
                       <p style={{ fontSize: '0.9375rem', color: '#94A3B8', marginBottom: '16px', lineHeight: '1.4', textWrap: 'balance' }}>
                         Upgrade to <strong>Pro</strong> to view full unblurred previews and download clean, watermark-free PDFs.
