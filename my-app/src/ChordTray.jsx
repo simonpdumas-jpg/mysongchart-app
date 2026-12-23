@@ -94,7 +94,8 @@ export default function ChordTray({ isLight, format, chips, bassNotes, onQuality
       style={{
         position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 200,
         display: 'flex', flexDirection: 'column', gap: '6px',
-        padding: '8px 8px calc(8px + env(safe-area-inset-bottom))',
+        // Extra room so the bottom row clears the iPhone home bar.
+        padding: '8px 8px max(28px, env(safe-area-inset-bottom))',
         backgroundColor: isLight ? '#f3f4f6' : '#18181b',
         borderTop: `1px solid ${isLight ? '#d1d5db' : '#3f3f46'}`,
         boxShadow: '0 -4px 16px rgba(0,0,0,0.15)',

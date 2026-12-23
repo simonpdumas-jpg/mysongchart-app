@@ -242,6 +242,24 @@ const globalStyles = `
     .export-mobile-footer {
       display: block;
     }
+    .column-center {
+      padding: 14px !important;
+    }
+    #action-bar {
+      flex-wrap: nowrap !important;
+      gap: 6px !important;
+      margin-bottom: 12px !important;
+    }
+    #action-bar > div {
+      display: none;
+    }
+    #action-bar .top-action-btn {
+      min-width: 0;
+      min-height: 38px;
+      padding: 6px 4px !important;
+      font-size: 0.8125rem !important;
+      white-space: nowrap;
+    }
     .export-header > span {
       flex-wrap: wrap;
     }
@@ -287,7 +305,7 @@ const getStyles = (isLight, pdfTheme) => {
   }
 
   return {
-    container: { display: 'flex', flexDirection: 'column', height: '100vh', maxHeight: '100vh', fontFamily: `'Cal Sans', ${FONT_STACK_SANS}`, backgroundColor: isLight ? '#f3f4f6' : '#18181b', color: isLight ? '#1f2937' : '#e4e4e7', transition: 'all 0.3s' },
+    container: { display: 'flex', flexDirection: 'column', height: '100dvh', maxHeight: '100dvh', fontFamily: `'Cal Sans', ${FONT_STACK_SANS}`, backgroundColor: isLight ? '#f3f4f6' : '#18181b', color: isLight ? '#1f2937' : '#e4e4e7', transition: 'all 0.3s' },
     topHeaderBar: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0, padding: '10px 24px', gap: '12px', borderBottom: `1px solid ${isLight ? '#e5e7eb' : '#27272a'}`, backgroundColor: isLight ? '#ffffff' : '#18181b' },
     columnLeft: { padding: '24px', borderRight: `1px solid ${isLight ? '#e5e7eb' : '#27272a'}`, display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, boxSizing: 'border-box', backgroundColor: isLight ? '#ffffff' : '#18181b', overflowY: 'auto' },
     columnCenter: { flex: 1, minWidth: 0, height: '100%', minHeight: 0, boxSizing: 'border-box', paddingTop: '24px', paddingRight: '28px', paddingBottom: '36px', paddingLeft: '28px', overflowY: 'auto', backgroundColor: isLight ? '#ffffff' : '#09090b', fontFamily: canvasFont, position: 'relative' },
@@ -2136,6 +2154,7 @@ export default function App() {
     }
     setLyricLines(newLines);
     setFocusedWordId(null);
+    if (isPhone) setActiveMobileTab('chart');
   };
 
   // Cmd/Ctrl+B, +I, +U in the lyrics textarea: wrap the current selection in
@@ -2414,189 +2433,8 @@ export default function App() {
     return `'Cal Sans', ${FONT_STACK_SANS}`;
   };
 
-  return (
+  const appearanceSection = (
     <>
-      <style>{globalStyles}</style>
-      <div className="app-container" style={styles.container}>
-
-        <input type="file" accept=".json" ref={fileInputRef} style={{ display: 'none' }} onChange={handleLoadSession} />
-
-        {/* TOP HEADER BAR: global app chrome, sits above the three-column layout */}
-        <div className="top-header-bar" style={styles.topHeaderBar}>
-          <h2 className="brand-title" style={{...styles.header, margin: 0, lineHeight: '1'}}>MySongChart</h2>
-
-          <div className="header-controls" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <SignedOut>
-              <SignInButton mode="modal">
-                <button type="button" style={{ padding: '6px 12px', backgroundColor: '#3b82f6', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 'bold', fontFamily: `'Cal Sans', ${FONT_STACK_SANS}`, whiteSpace: 'nowrap' }}>
-                  Sign In
-                </button>
-              </SignInButton>
-            </SignedOut>
-
-            <SignedIn>
-              <UserButton afterSignOutUrl="/" />
-            </SignedIn>
-
-            <button
-              type="button"
-              onClick={startOnboarding}
-              style={{ background: 'none', border: `1px solid ${isLightMode ? '#d1d5db' : '#3f3f46'}`, color: isLightMode ? '#111827' : '#e4e4e7', padding: '4px 8px', borderRadius: '6px', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 'bold', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-              title="Show tutorial again"
-            >
-              <Compass size={16} strokeWidth={2.25} color="#0D9488" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowHelpModal(true)}
-              style={{ background: 'none', border: `1px solid ${isLightMode ? '#d1d5db' : '#3f3f46'}`, color: isLightMode ? '#111827' : '#e4e4e7', padding: '4px 8px', borderRadius: '6px', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 'bold', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-              title="Quick Guide & Help"
-            >
-              <HelpCircle size={16} strokeWidth={2.25} color="#DC2626" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                if (!isPro) {
-                  setShowUpgradeModal(true);
-                  setIsLightMode(true);
-                } else {
-                  setIsLightMode(!isLightMode);
-                }
-              }}
-              style={{ background: 'none', border: `1px solid ${isLightMode ? '#d1d5db' : '#3f3f46'}`, color: isLightMode ? '#111827' : '#e4e4e7', padding: '4px 8px', borderRadius: '6px', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '4px' }}
-              title="Toggle Dark/Light Mode"
-            >
-              {!isPro && <LockIcon size={11} style={{ opacity: 0.6 }} />}
-              {isLightMode ? '🌙' : '☀️'}
-            </button>
-          </div>
-        </div>
-
-        {/* MOBILE-ONLY: Best on desktop notice, dismissible, non-blocking */}
-        {showMobileDesktopNotice && (
-          <div
-            className="mobile-desktop-banner"
-            style={{
-              display: 'none',
-              position: 'relative',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '8px',
-              backgroundColor: isLightMode ? '#eff6ff' : '#172554',
-              color: isLightMode ? '#2563eb' : '#bfdbfe',
-              borderBottom: `1px solid ${isLightMode ? '#dbeafe' : '#1e3a8a'}`,
-              padding: '10px 40px',
-              fontSize: '0.875rem',
-              fontFamily: `'Cal Sans', ${FONT_STACK_SANS}`,
-              textAlign: 'center',
-              flexShrink: 0,
-              zIndex: 150,
-              width: '100%',
-              boxSizing: 'border-box',
-              alignSelf: 'stretch',
-            }}
-          >
-            <Monitor size={16} strokeWidth={2.25} aria-hidden="true" />
-            <span style={{ lineHeight: '1.3' }}>Even better on desktop</span>
-            <button
-              type="button"
-              onClick={dismissMobileDesktopNotice}
-              aria-label="Dismiss"
-              style={{ position: 'absolute', right: '8px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'inherit', fontSize: '1rem', fontWeight: 'bold', cursor: 'pointer', padding: '4px 8px' }}
-            >
-              ✕
-            </button>
-          </div>
-        )}
-
-        {/* MOBILE TAB BAR */}
-
-        <div 
-          className="mobile-tab-bar" 
-          style={{ 
-            display: 'none', 
-            justifyContent: 'space-around', 
-            alignItems: 'center', 
-            backgroundColor: isLightMode ? '#ffffff' : '#18181b', 
-            borderBottom: `1px solid ${isLightMode ? '#e5e7eb' : '#27272a'}`,
-            height: '48px',
-            flexShrink: 0,
-            zIndex: 100,
-          }}
-        >
-          {['lyrics', 'chart', 'palette'].map((tab) => (
-            <button
-              key={tab}
-              type="button"
-              onClick={() => setActiveMobileTab(tab)}
-              style={{
-                flex: 1,
-                height: '100%',
-                border: 'none',
-                background: 'none',
-                fontSize: '1rem',
-                fontWeight: 'bold',
-                fontFamily: `'Cal Sans', ${FONT_STACK_SANS}`,
-                color: activeMobileTab === tab ? '#3b82f6' : (isLightMode ? '#6b7280' : '#a1a1aa'),
-                borderBottom: activeMobileTab === tab ? '3px solid #3b82f6' : 'none',
-                cursor: 'pointer',
-                textTransform: 'capitalize',
-              }}
-            >
-              {tab === 'lyrics' ? 'Lyrics' : tab === 'chart' ? 'Canvas' : 'Palette'}
-            </button>
-          ))}
-        </div>
-
-        <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
-        <div className="columns-row" style={{ display: 'flex', flex: 1, minHeight: 0 }}>
-
-          {/* LEFT COLUMN */}
-          <div className={`column-left ${activeMobileTab === 'lyrics' ? 'mobile-show-active' : 'mobile-hide'}`} style={{ ...styles.columnLeft, width: `${leftWidth}px` }} onClick={() => setFocusedWordId(null)}>
-            <div style={{ display: 'flex', flexDirection: 'column', flex: '1 1 auto', marginBottom: '12px' }}>
-              <h2 className="header-title" style={{ ...styles.header, margin: '0 0 12px 0', fontSize: '1.25rem', textAlign: 'center', flexShrink: 0 }}>Paste your lyrics</h2>
-              <div style={{ fontSize: '0.875rem', color: isLightMode ? '#6b7280' : '#a1a1aa', marginBottom: '6px', lineHeight: '1.3', textAlign: 'center', flexShrink: 0 }}>
-                Add section headers (e.g. Verse, Chorus) on separate lines.
-              </div>
-              <textarea
-                data-tour="lyrics-textarea"
-                ref={lyricsTextareaRef}
-                style={styles.textArea}
-                value={inputText}
-                onChange={e => setInputText(e.target.value)}
-                onKeyDown={e => {
-                  if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
-                    e.preventDefault();
-                    processLyrics();
-                    return;
-                  }
-                  if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'b') {
-                    e.preventDefault();
-                    applyLyricsFormatting('b');
-                    return;
-                  }
-                  if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'i') {
-                    e.preventDefault();
-                    applyLyricsFormatting('i');
-                    return;
-                  }
-                  if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'u') {
-                    e.preventDefault();
-                    applyLyricsFormatting('u');
-                    return;
-                  }
-                }}
-              />
-            </div>
-
-            <button type="button" style={{ ...styles.button, marginBottom: '24px', flexShrink: 0, display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: '6px' }} onClick={processLyrics} title="Shortcut: Cmd+Enter / Ctrl+Enter">
-              <span>Map Lyrics to Canvas</span>
-              <span style={{ fontSize: '0.75rem', fontWeight: 'normal', color: 'rgba(255, 255, 255, 0.75)' }}>(⌘ + Enter)</span>
-            </button>
-
             <h2 data-tour="appearance-section" className="header-title" style={{ ...styles.header, margin: '0 0 12px 0', fontSize: '1.25rem', textAlign: 'center', flexShrink: 0 }}>Appearance</h2>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginBottom: '16px', flexShrink: 0 }}>
               <div style={{ display: 'flex', gap: '4px' }}>
@@ -2731,6 +2569,212 @@ export default function App() {
                 })}
               </div>
             </div>
+    </>
+  );
+
+  return (
+    <>
+      <style>{globalStyles}</style>
+      <div className="app-container" style={styles.container}>
+
+        <input type="file" accept=".json" ref={fileInputRef} style={{ display: 'none' }} onChange={handleLoadSession} />
+
+        {/* TOP HEADER BAR: global app chrome, sits above the three-column layout */}
+        <div className="top-header-bar" style={styles.topHeaderBar}>
+          <h2 className="brand-title" style={{...styles.header, margin: 0, lineHeight: '1'}}>MySongChart</h2>
+
+          <div className="header-controls" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <SignedOut>
+              <SignInButton mode="modal">
+                <button type="button" style={{ padding: '6px 12px', backgroundColor: '#3b82f6', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 'bold', fontFamily: `'Cal Sans', ${FONT_STACK_SANS}`, whiteSpace: 'nowrap' }}>
+                  Sign In
+                </button>
+              </SignInButton>
+            </SignedOut>
+
+            <SignedIn>
+              <UserButton afterSignOutUrl="/" />
+            </SignedIn>
+
+            <button
+              type="button"
+              onClick={startOnboarding}
+              style={{ background: 'none', border: `1px solid ${isLightMode ? '#d1d5db' : '#3f3f46'}`, color: isLightMode ? '#111827' : '#e4e4e7', padding: '4px 8px', borderRadius: '6px', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 'bold', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+              title="Show tutorial again"
+            >
+              <Compass size={16} strokeWidth={2.25} color="#0D9488" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowHelpModal(true)}
+              style={{ background: 'none', border: `1px solid ${isLightMode ? '#d1d5db' : '#3f3f46'}`, color: isLightMode ? '#111827' : '#e4e4e7', padding: '4px 8px', borderRadius: '6px', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 'bold', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+              title="Quick Guide & Help"
+            >
+              <HelpCircle size={16} strokeWidth={2.25} color="#DC2626" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (!isPro) {
+                  setShowUpgradeModal(true);
+                  setIsLightMode(true);
+                } else {
+                  setIsLightMode(!isLightMode);
+                }
+              }}
+              style={{ background: 'none', border: `1px solid ${isLightMode ? '#d1d5db' : '#3f3f46'}`, color: isLightMode ? '#111827' : '#e4e4e7', padding: '4px 8px', borderRadius: '6px', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '4px' }}
+              title="Toggle Dark/Light Mode"
+            >
+              {!isPro && <LockIcon size={11} style={{ opacity: 0.6 }} />}
+              {isLightMode ? '🌙' : '☀️'}
+            </button>
+          </div>
+        </div>
+
+        {/* MOBILE-ONLY: Best on desktop notice, dismissible, non-blocking */}
+        {showMobileDesktopNotice && (
+          <div
+            className="mobile-desktop-banner"
+            style={{
+              display: 'none',
+              position: 'relative',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '8px',
+              backgroundColor: isLightMode ? '#eff6ff' : '#172554',
+              color: isLightMode ? '#2563eb' : '#bfdbfe',
+              borderBottom: `1px solid ${isLightMode ? '#dbeafe' : '#1e3a8a'}`,
+              padding: '10px 40px',
+              fontSize: '0.875rem',
+              fontFamily: `'Cal Sans', ${FONT_STACK_SANS}`,
+              textAlign: 'center',
+              flexShrink: 0,
+              zIndex: 150,
+              width: '100%',
+              boxSizing: 'border-box',
+              alignSelf: 'stretch',
+            }}
+          >
+            <Monitor size={16} strokeWidth={2.25} aria-hidden="true" />
+            <span style={{ lineHeight: '1.3' }}>Even better on desktop</span>
+            <button
+              type="button"
+              onClick={dismissMobileDesktopNotice}
+              aria-label="Dismiss"
+              style={{ position: 'absolute', right: '8px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'inherit', fontSize: '1rem', fontWeight: 'bold', cursor: 'pointer', padding: '4px 8px' }}
+            >
+              ✕
+            </button>
+          </div>
+        )}
+
+        {/* MOBILE TAB BAR */}
+
+        <div 
+          className="mobile-tab-bar" 
+          style={{ 
+            display: 'none', 
+            justifyContent: 'space-around', 
+            alignItems: 'center', 
+            backgroundColor: isLightMode ? '#ffffff' : '#18181b', 
+            borderBottom: `1px solid ${isLightMode ? '#e5e7eb' : '#27272a'}`,
+            height: '48px',
+            flexShrink: 0,
+            zIndex: 100,
+          }}
+        >
+          {['lyrics', 'chart', 'palette'].map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              onClick={() => setActiveMobileTab(tab)}
+              style={{
+                flex: 1,
+                height: '100%',
+                border: 'none',
+                background: 'none',
+                fontSize: '1rem',
+                fontWeight: 'bold',
+                fontFamily: `'Cal Sans', ${FONT_STACK_SANS}`,
+                color: activeMobileTab === tab ? '#3b82f6' : (isLightMode ? '#6b7280' : '#a1a1aa'),
+                borderBottom: activeMobileTab === tab ? '3px solid #3b82f6' : 'none',
+                cursor: 'pointer',
+                textTransform: 'capitalize',
+              }}
+            >
+              {tab === 'lyrics' ? 'Lyrics' : tab === 'chart' ? 'Canvas' : isPhone ? 'Key & Style' : 'Palette'}
+            </button>
+          ))}
+        </div>
+
+        <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
+        <div className="columns-row" style={{ display: 'flex', flex: 1, minHeight: 0 }}>
+
+          {/* LEFT COLUMN */}
+          <div className={`column-left ${activeMobileTab === 'lyrics' ? 'mobile-show-active' : 'mobile-hide'}`} style={{ ...styles.columnLeft, width: `${leftWidth}px` }} onClick={() => setFocusedWordId(null)}>
+            <div style={{ display: 'flex', flexDirection: 'column', flex: '1 1 auto', marginBottom: '12px' }}>
+              <h2 className="header-title" style={{ ...styles.header, margin: '0 0 12px 0', fontSize: '1.25rem', textAlign: 'center', flexShrink: 0 }}>Paste your lyrics</h2>
+              <div style={{ fontSize: '0.875rem', color: isLightMode ? '#6b7280' : '#a1a1aa', marginBottom: '6px', lineHeight: '1.3', textAlign: 'center', flexShrink: 0 }}>
+                Add section headers (e.g. Verse, Chorus) on separate lines.
+              </div>
+              {isPhone && (
+                // Phones have no Cmd+B / I / U, so give them buttons.
+                <div style={{ display: 'flex', gap: '6px', justifyContent: 'center', marginBottom: '6px', flexShrink: 0 }}>
+                  {[['b', 'B', 'Bold', { fontWeight: 'bold' }], ['i', 'I', 'Italic', { fontStyle: 'italic' }], ['u', 'U', 'Underline', { textDecoration: 'underline' }]].map(([tag, label, name, look]) => (
+                    <button
+                      key={tag}
+                      type="button"
+                      aria-label={name}
+                      // Keep the cursor and selection in the lyrics box.
+                      onPointerDown={e => e.preventDefault()}
+                      onMouseDown={e => e.preventDefault()}
+                      onClick={() => { if (document.activeElement === lyricsTextareaRef.current) applyLyricsFormatting(tag); }}
+                      style={{ ...styles.miniBtnInactive, ...look, flex: '0 0 56px', minHeight: '40px', fontSize: '1.0625rem', touchAction: 'manipulation' }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <textarea
+                data-tour="lyrics-textarea"
+                ref={lyricsTextareaRef}
+                style={{ ...styles.textArea, ...(isPhone && { minHeight: '42dvh' }) }}
+                value={inputText}
+                onChange={e => setInputText(e.target.value)}
+                onKeyDown={e => {
+                  if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+                    e.preventDefault();
+                    processLyrics();
+                    return;
+                  }
+                  if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'b') {
+                    e.preventDefault();
+                    applyLyricsFormatting('b');
+                    return;
+                  }
+                  if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'i') {
+                    e.preventDefault();
+                    applyLyricsFormatting('i');
+                    return;
+                  }
+                  if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'u') {
+                    e.preventDefault();
+                    applyLyricsFormatting('u');
+                    return;
+                  }
+                }}
+              />
+            </div>
+
+            <button type="button" style={{ ...styles.button, marginBottom: '24px', flexShrink: 0, display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: '6px' }} onClick={processLyrics} title="Shortcut: Cmd+Enter / Ctrl+Enter">
+              <span>Map Lyrics to Canvas</span>
+              {!isPhone && <span style={{ fontSize: '0.75rem', fontWeight: 'normal', color: 'rgba(255, 255, 255, 0.75)' }}>(⌘ + Enter)</span>}
+            </button>
+
+            {!isPhone && appearanceSection}
           </div>
 
           {/* LEFT RESIZE HANDLE */}
@@ -2753,10 +2797,10 @@ export default function App() {
 
             <div id="action-bar" style={{ display: 'flex', gap: '10px', alignItems: 'center', justifyContent: 'center', marginBottom: '24px', flexWrap: 'wrap', width: '100%' }}>
               <button type="button" className="top-action-btn" style={{ ...styles.actionButton, flex: 1, maxWidth: '140px', textAlign: 'center' }} onClick={handleNewChart}>
-                ➕ New
+                {isPhone ? 'New' : '➕ New'}
               </button>
               <button type="button" className="top-action-btn" style={{ ...styles.actionButton, flex: 1, maxWidth: '140px', textAlign: 'center', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }} onClick={handleOpenChartsModal} title="Shortcut: Cmd+S / Ctrl+S">
-                {!isPro && <LockIcon size={11} style={{ opacity: 0.6 }} />} 📁 My Charts
+                {!isPro && <LockIcon size={11} style={{ opacity: 0.6 }} />} {isPhone ? 'Charts' : '📁 My Charts'}
               </button>
               <button data-tour="export-button" type="button" className="top-action-btn" style={{ ...styles.actionButton, flex: 1, maxWidth: '140px', textAlign: 'center', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }} onClick={() => setShowPreview(true)} title="Shortcut: Cmd+Shift+E / Ctrl+Shift+E">
                 <Download size={16} strokeWidth={2.25} /> Export
@@ -2993,9 +3037,11 @@ export default function App() {
               )}
             </div>
 
-            <h2 className="header-title" style={{ ...styles.header, margin: '0 0 24px 0', fontSize: '1.25rem', textAlign: 'center' }}>
-              Chord Palette
-            </h2>
+            {!isPhone && (
+              <h2 className="header-title" style={{ ...styles.header, margin: '0 0 24px 0', fontSize: '1.25rem', textAlign: 'center' }}>
+                Chord Palette
+              </h2>
+            )}
 
             <label style={styles.label}>Display Format</label>
             <div style={{ display: 'flex', gap: '4px', marginBottom: '24px', flexWrap: 'wrap' }}>
@@ -3067,6 +3113,8 @@ export default function App() {
               </div>
             </div>
 
+            {isPhone ? appearanceSection : (
+              <>
             <h3 style={{...styles.subHeader, marginTop: 0}}>
               {displayFormat === 'letters' ? `Key Chords (${songKey})` : (displayFormat === 'numbers' ? 'Nashville Numbers' : (displayFormat === 'roman' ? 'Roman Numerals' : 'Solfège'))} & Custom
             </h3>
@@ -3134,6 +3182,8 @@ export default function App() {
                 </div>
               </div>
             </div>
+              </>
+            )}
 
           </div>
 
