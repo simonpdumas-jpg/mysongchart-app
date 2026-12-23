@@ -4,8 +4,8 @@ import html2pdf from 'html2pdf.js';
 import { SignedIn, SignedOut, SignInButton, UserButton, useUser, useClerk } from '@clerk/clerk-react';
 import OnboardingTour, { ONBOARDING_STEPS, hasSeenOnboarding, markOnboardingSeen } from './Onboarding.jsx';
 import { HelpCircle, Compass, Download, Undo2, Redo2 } from 'lucide-react';
-import ChordTray, { useIsPhone } from './ChordTray.jsx';
 import { useSupabaseClient, listCharts, loadChart, saveChart, deleteChart } from './supabaseClient.js';
+import ChordTray, { useIsPhone } from './ChordTray.jsx';
 
 const LockIcon = ({ size = 12, style = {}, className = "" }) => (
   <svg 
