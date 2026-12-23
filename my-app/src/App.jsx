@@ -3,7 +3,7 @@ import { DndContext, useDraggable, useDroppable, useSensor, useSensors, PointerS
 import html2pdf from 'html2pdf.js';
 import { SignedIn, SignedOut, SignInButton, UserButton, useUser, useClerk } from '@clerk/clerk-react';
 import OnboardingTour, { ONBOARDING_STEPS, hasSeenOnboarding, markOnboardingSeen } from './Onboarding.jsx';
-import { HelpCircle, Compass, Download, Undo2, Redo2 } from 'lucide-react';
+import { HelpCircle, Compass, Monitor, Download, Undo2, Redo2 } from 'lucide-react';
 import { useSupabaseClient, listCharts, loadChart, saveChart, deleteChart } from './supabaseClient.js';
 
 const LockIcon = ({ size = 12, style = {}, className = "" }) => (
@@ -2413,15 +2413,17 @@ export default function App() {
             className="mobile-desktop-banner"
             style={{
               display: 'none',
+              position: 'relative',
               alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '10px',
-              backgroundColor: '#fef3c7',
-              color: '#92400e',
-              borderBottom: '1px solid #fde68a',
-              padding: '8px 14px',
+              justifyContent: 'center',
+              gap: '8px',
+              backgroundColor: isLightMode ? '#eff6ff' : '#172554',
+              color: isLightMode ? '#2563eb' : '#bfdbfe',
+              borderBottom: `1px solid ${isLightMode ? '#dbeafe' : '#1e3a8a'}`,
+              padding: '10px 40px',
               fontSize: '0.875rem',
               fontFamily: `'Cal Sans', ${FONT_STACK_SANS}`,
+              textAlign: 'center',
               flexShrink: 0,
               zIndex: 150,
               width: '100%',
@@ -2429,25 +2431,13 @@ export default function App() {
               alignSelf: 'stretch',
             }}
           >
-
-            <span style={{ lineHeight: '1.3' }}>
-              🖥️ MySongChart works best on desktop. Mobile support is limited.
-            </span>
+            <Monitor size={16} strokeWidth={2.25} aria-hidden="true" />
+            <span style={{ lineHeight: '1.3' }}>Even better on desktop</span>
             <button
               type="button"
               onClick={dismissMobileDesktopNotice}
               aria-label="Dismiss"
-              style={{
-                background: 'none',
-                border: 'none',
-                color: '#92400e',
-                fontSize: '1.125rem',
-                fontWeight: 'bold',
-                cursor: 'pointer',
-                flexShrink: 0,
-                padding: '0 2px',
-                lineHeight: '1',
-              }}
+              style={{ position: 'absolute', right: '8px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'inherit', fontSize: '1rem', fontWeight: 'bold', cursor: 'pointer', padding: '4px 8px' }}
             >
               ✕
             </button>
