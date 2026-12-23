@@ -2136,6 +2136,7 @@ export default function App() {
     }
     setLyricLines(newLines);
     setFocusedWordId(null);
+    if (isPhone) setActiveMobileTab('chart');
   };
 
   // Cmd/Ctrl+B, +I, +U in the lyrics textarea: wrap the current selection in
@@ -2561,6 +2562,25 @@ export default function App() {
               <div style={{ fontSize: '0.875rem', color: isLightMode ? '#6b7280' : '#a1a1aa', marginBottom: '6px', lineHeight: '1.3', textAlign: 'center', flexShrink: 0 }}>
                 Add section headers (e.g. Verse, Chorus) on separate lines.
               </div>
+              {isPhone && (
+                // Phones have no Cmd+B / I / U, so give them buttons.
+                <div style={{ display: 'flex', gap: '6px', justifyContent: 'center', marginBottom: '6px', flexShrink: 0 }}>
+                  {[['b', 'B', 'Bold', { fontWeight: 'bold' }], ['i', 'I', 'Italic', { fontStyle: 'italic' }], ['u', 'U', 'Underline', { textDecoration: 'underline' }]].map(([tag, label, name, look]) => (
+                    <button
+                      key={tag}
+                      type="button"
+                      aria-label={name}
+                      // Keep the cursor and selection in the lyrics box.
+                      onPointerDown={e => e.preventDefault()}
+                      onMouseDown={e => e.preventDefault()}
+                      onClick={() => { if (document.activeElement === lyricsTextareaRef.current) applyLyricsFormatting(tag); }}
+                      style={{ ...styles.miniBtnInactive, ...look, flex: '0 0 56px', minHeight: '40px', fontSize: '1.0625rem', touchAction: 'manipulation' }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              )}
               <textarea
                 data-tour="lyrics-textarea"
                 ref={lyricsTextareaRef}
@@ -2594,7 +2614,7 @@ export default function App() {
 
             <button type="button" style={{ ...styles.button, marginBottom: '24px', flexShrink: 0, display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: '6px' }} onClick={processLyrics} title="Shortcut: Cmd+Enter / Ctrl+Enter">
               <span>Map Lyrics to Canvas</span>
-              <span style={{ fontSize: '0.75rem', fontWeight: 'normal', color: 'rgba(255, 255, 255, 0.75)' }}>(⌘ + Enter)</span>
+              {!isPhone && <span style={{ fontSize: '0.75rem', fontWeight: 'normal', color: 'rgba(255, 255, 255, 0.75)' }}>(⌘ + Enter)</span>}
             </button>
 
             <h2 data-tour="appearance-section" className="header-title" style={{ ...styles.header, margin: '0 0 12px 0', fontSize: '1.25rem', textAlign: 'center', flexShrink: 0 }}>Appearance</h2>
