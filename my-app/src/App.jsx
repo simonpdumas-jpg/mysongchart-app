@@ -4,6 +4,7 @@ import html2pdf from 'html2pdf.js';
 import { SignedIn, SignedOut, SignInButton, UserButton, useUser, useClerk } from '@clerk/clerk-react';
 import OnboardingTour, { ONBOARDING_STEPS, hasSeenOnboarding, markOnboardingSeen } from './Onboarding.jsx';
 import { HelpCircle, Compass, Download, Undo2, Redo2 } from 'lucide-react';
+import ChordTray, { useIsPhone } from './ChordTray.jsx';
 import { useSupabaseClient, listCharts, loadChart, saveChart, deleteChart } from './supabaseClient.js';
 
 const LockIcon = ({ size = 12, style = {}, className = "" }) => (
@@ -924,7 +925,7 @@ function ChordSlot({ id, chord, split, isLight, pdfTheme, isFocused, isSelected,
   );
 }
 
-function DroppableWord({ id, word, assignedChord, secondChord, focusedId, selectedIds, onFocus, onToggleSplit, isLight, pdfTheme, isBold, isItalic, isUnderline, chordAccentColor, isPro }) {
+function DroppableWord({ id, word, assignedChord, secondChord, focusedId, selectedIds, onFocus, onToggleSplit, isLight, pdfTheme, isBold, isItalic, isUnderline, chordAccentColor, isPro, suppressKeyboard }) {
   const styles = getStyles(isLight, pdfTheme);
   const isEmptyBeat = word === '_';
   const secondId = id + '~2';
@@ -935,9 +936,11 @@ function DroppableWord({ id, word, assignedChord, secondChord, focusedId, select
 
   useEffect(() => {
     if (isFocused && inputRef.current) {
-      inputRef.current.focus();
+      inputRef.current.focus({ preventScroll: suppressKeyboard });
+      // Phone tray covers the bottom of the screen, so keep this line in view.
+      if (suppressKeyboard) inputRef.current.parentElement.scrollIntoView({ block: 'center', behavior: 'smooth' });
     }
-  }, [isFocused]);
+  }, [isFocused, focusedId, suppressKeyboard]);
 
   const handleInputChange = (e) => {
     const val = e.target.value;
@@ -1010,6 +1013,8 @@ function DroppableWord({ id, word, assignedChord, secondChord, focusedId, select
         <input
           ref={inputRef}
           type="text"
+          data-chord-input=""
+          inputMode={suppressKeyboard ? 'none' : 'text'}
           defaultValue=" "
           onChange={handleInputChange}
           onKeyDown={handleInputKeyDown}
@@ -1331,6 +1336,10 @@ export default function App() {
   const builtChordAbsolute = `${bRoot}${bQual}${bBass ? '/' + bBass : ''}`;
 
   const [focusedWordId, setFocusedWordId] = useState(null);
+  const isPhone = useIsPhone();
+  const [useKeyboard, setUseKeyboard] = useState(false);
+  // Leaving the chord boxes goes back to the tray next time.
+  if (!focusedWordId && useKeyboard) setUseKeyboard(false);
   const [isAltPressed, setIsAltPressed] = useState(false);
 
   // --- UNDO / REDO HISTORY ENGINE ---
@@ -1957,7 +1966,8 @@ export default function App() {
         saveSnapshot();
         setChordMap(prev => {
           const currentDisplayed = formatChordDisplay(currentStored, songKey, transSteps, displayFormat, preferFlats) || '';
-          const newDisplayed = currentDisplayed.slice(0, -1);
+          // "sus" alone is read back as "sus4", so deleting from sus4 removes the whole thing.
+          const newDisplayed = currentDisplayed.slice(0, -1).replace(/sus$/, '');
           if (newDisplayed === '') {
             const newMap = { ...prev };
             // A second slot keeps its (empty) box until Backspace is pressed again.
@@ -1993,6 +2003,31 @@ export default function App() {
     window.addEventListener('keydown', handleTyping);
     return () => window.removeEventListener('keydown', handleTyping);
   }, [focusedWordId, lyricLines, transSteps, chordMap, songKey, displayFormat, preferFlats]);
+
+  const trayOpen = isPhone && !useKeyboard && !!focusedWordId && activeMobileTab === 'chart';
+
+  // Same rule as typing: append to what's shown, then store it as a letter chord.
+  const typeFromTray = (text) => {
+    saveSnapshot();
+    setChordMap(prev => {
+      const shown = formatChordDisplay(prev[focusedWordId] || '', songKey, transSteps, displayFormat, preferFlats) || '';
+      const stored = parseChordStringToStandardLetter(shown + text, songKey, transSteps, displayFormat, preferFlats);
+      return { ...prev, [focusedWordId]: stored };
+    });
+  };
+
+  const pressKey = (key) => window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+
+  const switchToKeyboard = () => {
+    const input = document.querySelector('input[data-chord-input]');
+    if (input) {
+      // Must happen inside the tap for the phone to raise its keyboard.
+      input.inputMode = 'text';
+      input.blur();
+      input.focus();
+    }
+    setUseKeyboard(true);
+  };
 
   // Opens Stripe's hosted customer portal (update card, switch plan, cancel).
   const openBillingPortal = async () => {
@@ -2810,6 +2845,7 @@ export default function App() {
 
                         return (
                           <DroppableWord
+                            suppressKeyboard={isPhone && !useKeyboard}
                             key={w.id} 
                             id={w.id} 
                             word={w.text} 
@@ -3318,6 +3354,23 @@ export default function App() {
               </div>
             </div>
           </div>
+        )}
+
+        {trayOpen && (
+          <>
+            <style>{'@media (max-width: 1024px) { .app-container .column-center { padding-bottom: 60vh !important; } }'}</style>
+            <ChordTray
+              isLight={isLightMode}
+              format={displayFormat}
+              chips={[...new Set([...scaleChords, ...customPalette])].map(chord => ({ chord, label: formatChordDisplay(chord, songKey, transSteps, displayFormat, preferFlats) }))}
+              onChip={handleChordClick}
+              onType={typeFromTray}
+              onDelete={() => pressKey('Backspace')}
+              onNext={() => pressKey(' ')}
+              onKeyboard={switchToKeyboard}
+              fontFamily={`'Cal Sans', ${FONT_STACK_SANS}`}
+            />
+          </>
         )}
 
         {/* EXPORT CHART PREVIEW MODAL */}
