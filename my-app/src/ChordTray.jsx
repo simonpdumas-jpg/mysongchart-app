@@ -75,7 +75,9 @@ export default function ChordTray({ isLight, format, chips, bassNotes, onQuality
 
   const slashKey = button('/', () => onType('/'), {}, 'Add a bass note');
 
-  const qualityKeys = (
+  const [showMore, setShowMore] = useState(false);
+  const moreKey = button(showMore ? 'Less' : 'More', () => setShowMore(!showMore), showMore ? { borderColor: '#2563eb', color: '#2563eb' } : {}, showMore ? 'Hide chord variations' : 'Show chord variations');
+  const qualityKeys = showMore && (
     <div style={grid(5)}>
       {QUALITIES.map((q) => button(q, () => onQuality(q), { fontSize: '0.9375rem' }))}
     </div>
@@ -101,7 +103,7 @@ export default function ChordTray({ isLight, format, chips, bassNotes, onQuality
       {format === 'numbers' ? (
         <>
           <div style={grid(7)}>{NUMBER_KEYS.map((n) => button(n, () => onType(n), { fontSize: '1.25rem' }))}</div>
-          <div style={grid(3)}>{ACCIDENTAL_KEYS.map((text) => button(text, () => onType(text)))}</div>
+          <div style={grid(4)}>{ACCIDENTAL_KEYS.map((text) => button(text, () => onType(text)))}{moreKey}</div>
           {qualityKeys}
         </>
       ) : bassNotes ? (
@@ -115,8 +117,9 @@ export default function ChordTray({ isLight, format, chips, bassNotes, onQuality
           {qualityKeys}
         </>
       )}
-      <div style={{ display: 'grid', gridTemplateColumns: format === 'numbers' ? '1fr 1fr 2fr' : '1fr 1fr 1fr 2fr', gap: '6px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: format === 'numbers' ? '1fr 1fr 2fr' : '1fr 1fr 1fr 1fr 1.6fr', gap: '6px' }}>
         {button('ABC', onKeyboard, {}, 'Use the normal keyboard')}
+        {format !== 'numbers' && moreKey}
         {format !== 'numbers' && slashKey}
         {button('⌫', onDelete, {}, 'Delete')}
         {button('Next', onNext, { backgroundColor: '#2563eb', borderColor: '#2563eb', color: '#ffffff' })}
