@@ -1271,7 +1271,9 @@ export default function App() {
   const [chartSavedNotice, setChartSavedNotice] = useState(false);
 
   useEffect(() => {
-    if (!hasSeenOnboarding()) {
+    // Don't open the tour by itself on phones; the compass button still starts it.
+    const isPhoneScreen = window.matchMedia('(max-width: 600px), (max-height: 500px) and (pointer: coarse)').matches;
+    if (!isPhoneScreen && !hasSeenOnboarding()) {
       setShowOnboarding(true);
     }
   }, []);
