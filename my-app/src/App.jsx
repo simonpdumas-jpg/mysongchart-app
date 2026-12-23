@@ -5,6 +5,7 @@ import { SignedIn, SignedOut, SignInButton, UserButton, useUser, useClerk } from
 import OnboardingTour, { ONBOARDING_STEPS, hasSeenOnboarding, markOnboardingSeen } from './Onboarding.jsx';
 import { HelpCircle, Compass, Monitor, Download, Undo2, Redo2 } from 'lucide-react';
 import { useSupabaseClient, listCharts, loadChart, saveChart, deleteChart } from './supabaseClient.js';
+import ChordTray, { ChordKeysButton, useIsPhone } from './ChordTray.jsx';
 
 const LockIcon = ({ size = 12, style = {}, className = "" }) => (
   <svg 
@@ -402,7 +403,7 @@ const parseChordInputString = (inputStr) => {
     suffix = mainPart.substring(root.length);
   } else {
     // 2. Try Solfège (case-insensitive)
-    const solfegeMatch = mainPart.match(/^(Sol|Do|Ra|Re|Me|Mi|Fa|Se|Le|La|Te|Ti)/i);
+    const solfegeMatch = mainPart.match(/^(Sol|Do|Ra|Re|Me|Mi|Fa(?!ug)|Se|Le|La|Te|Ti)/i);
     if (solfegeMatch) {
       root = solfegeMatch[1];
       suffix = mainPart.substring(root.length);
@@ -970,7 +971,7 @@ function ChordSlot({ id, chord, split, isLight, pdfTheme, isFocused, isSelected,
   );
 }
 
-function DroppableWord({ id, word, assignedChord, secondChord, focusedId, selectedIds, onFocus, onToggleSplit, isLight, pdfTheme, isBold, isItalic, isUnderline, chordAccentColor, isPro }) {
+function DroppableWord({ id, word, assignedChord, secondChord, focusedId, selectedIds, onFocus, onToggleSplit, isLight, pdfTheme, isBold, isItalic, isUnderline, chordAccentColor, isPro, suppressKeyboard }) {
   const styles = getStyles(isLight, pdfTheme);
   const isEmptyBeat = word === '_';
   const secondId = id + '~2';
@@ -981,9 +982,12 @@ function DroppableWord({ id, word, assignedChord, secondChord, focusedId, select
 
   useEffect(() => {
     if (isFocused && inputRef.current) {
-      inputRef.current.focus();
+      inputRef.current.focus({ preventScroll: suppressKeyboard });
+      // Phone tray covers the bottom of the screen, so keep this line in view.
+      if (suppressKeyboard) inputRef.current.parentElement.style.scrollMarginTop = '24px';
+      if (suppressKeyboard) inputRef.current.parentElement.scrollIntoView({ block: 'start', behavior: 'smooth' });
     }
-  }, [isFocused]);
+  }, [isFocused, focusedId, suppressKeyboard]);
 
   const handleInputChange = (e) => {
     const val = e.target.value;
@@ -1056,6 +1060,8 @@ function DroppableWord({ id, word, assignedChord, secondChord, focusedId, select
         <input
           ref={inputRef}
           type="text"
+          data-chord-input=""
+          inputMode={suppressKeyboard ? 'none' : 'text'}
           defaultValue=" "
           onChange={handleInputChange}
           onKeyDown={handleInputKeyDown}
@@ -1379,6 +1385,10 @@ export default function App() {
   const builtChordAbsolute = `${bRoot}${bQual}${bBass ? '/' + bBass : ''}`;
 
   const [focusedWordId, setFocusedWordId] = useState(null);
+  const isPhone = useIsPhone();
+  const [useKeyboard, setUseKeyboard] = useState(false);
+  // Leaving the chord boxes goes back to the tray next time.
+  if (!focusedWordId && useKeyboard) setUseKeyboard(false);
   const [isAltPressed, setIsAltPressed] = useState(false);
 
   // --- UNDO / REDO HISTORY ENGINE ---
@@ -2005,7 +2015,8 @@ export default function App() {
         saveSnapshot();
         setChordMap(prev => {
           const currentDisplayed = formatChordDisplay(currentStored, songKey, transSteps, displayFormat, preferFlats) || '';
-          const newDisplayed = currentDisplayed.slice(0, -1);
+          // "sus" alone is read back as "sus4", so deleting from sus4 removes the whole thing.
+          const newDisplayed = currentDisplayed.slice(0, -1).replace(/sus$/, '');
           if (newDisplayed === '') {
             const newMap = { ...prev };
             // A second slot keeps its (empty) box until Backspace is pressed again.
@@ -2041,6 +2052,61 @@ export default function App() {
     window.addEventListener('keydown', handleTyping);
     return () => window.removeEventListener('keydown', handleTyping);
   }, [focusedWordId, lyricLines, transSteps, chordMap, songKey, displayFormat, preferFlats]);
+
+  const trayOpen = isPhone && !useKeyboard && !!focusedWordId && activeMobileTab === 'chart';
+
+  // Same rule as typing: append to what's shown, then store it as a letter chord.
+  const typeFromTray = (text) => {
+    saveSnapshot();
+    setChordMap(prev => {
+      const shown = formatChordDisplay(prev[focusedWordId] || '', songKey, transSteps, displayFormat, preferFlats) || '';
+      const stored = parseChordStringToStandardLetter(shown + text, songKey, transSteps, displayFormat, preferFlats);
+      return { ...prev, [focusedWordId]: stored };
+    });
+  };
+
+  // Swaps the quality of the chord in the box (Am -> Am7), keeping its root and
+  // bass note. Tapping the same one again takes it off.
+  const setQualityFromTray = (quality) => {
+    const parts = (chordMap[focusedWordId] || '').match(/^([A-G][#b]?)([^/]*)(\/.*)?$/);
+    if (!parts) return;
+    const [, root, current, bass = ''] = parts;
+    saveSnapshot();
+    setChordMap(prev => ({ ...prev, [focusedWordId]: root + (current === quality ? '' : quality) + bass }));
+  };
+
+  const pressKey = (key) => window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+
+  const switchToKeyboard = () => {
+    const input = document.querySelector('input[data-chord-input]');
+    if (input) {
+      // Must happen inside the tap for the phone to raise its keyboard.
+      input.inputMode = 'text';
+      input.blur();
+      input.focus();
+    }
+    setUseKeyboard(true);
+  };
+
+  const switchToChordKeys = () => {
+    const input = document.querySelector('input[data-chord-input]');
+    if (input) {
+      // Refocusing with inputMode none drops the phone keyboard.
+      input.inputMode = 'none';
+      input.blur();
+      input.focus({ preventScroll: true });
+    }
+    setUseKeyboard(false);
+  };
+
+  // After "/", the tray offers all twelve notes, spelled to suit the key.
+  const chordInBox = (focusedWordId && chordMap[focusedWordId]) || '';
+  const bassNotes = chordInBox.endsWith('/')
+    ? (getKeyDefaultPrefersFlats(songKey)
+        ? ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B']
+        : ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
+      ).map(note => formatChordDisplay(note, songKey, transSteps, displayFormat, preferFlats))
+    : null;
 
   // Opens Stripe's hosted customer portal (update card, switch plan, cancel).
   const openBillingPortal = async () => {
@@ -2848,6 +2914,7 @@ export default function App() {
 
                         return (
                           <DroppableWord
+                            suppressKeyboard={isPhone && !useKeyboard}
                             key={w.id} 
                             id={w.id} 
                             word={w.text} 
@@ -3356,6 +3423,29 @@ export default function App() {
               </div>
             </div>
           </div>
+        )}
+
+        {trayOpen && (
+          <>
+            <style>{'@media (max-width: 1024px) { .app-container .column-center { padding-bottom: 60vh !important; } }'}</style>
+            <ChordTray
+              isLight={isLightMode}
+              format={displayFormat}
+              chips={[...new Set([...scaleChords, ...customPalette])].map(chord => ({ chord, label: formatChordDisplay(chord, songKey, transSteps, displayFormat, preferFlats) }))}
+              bassNotes={bassNotes}
+              onQuality={setQualityFromTray}
+              onChip={handleChordClick}
+              onType={typeFromTray}
+              onDelete={() => pressKey('Backspace')}
+              onNext={() => pressKey(' ')}
+              onKeyboard={switchToKeyboard}
+              fontFamily={`'Cal Sans', ${FONT_STACK_SANS}`}
+            />
+          </>
+        )}
+
+        {isPhone && useKeyboard && focusedWordId && activeMobileTab === 'chart' && (
+          <ChordKeysButton onClick={switchToChordKeys} fontFamily={`'Cal Sans', ${FONT_STACK_SANS}`} />
         )}
 
         {/* EXPORT CHART PREVIEW MODAL */}
