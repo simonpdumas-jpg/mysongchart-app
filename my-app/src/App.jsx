@@ -357,7 +357,7 @@ const parseChordInputString = (inputStr) => {
     suffix = mainPart.substring(root.length);
   } else {
     // 2. Try Solfège (case-insensitive)
-    const solfegeMatch = mainPart.match(/^(Sol|Do|Ra|Re|Me|Mi|Fa|Se|Le|La|Te|Ti)/i);
+    const solfegeMatch = mainPart.match(/^(Sol|Do|Ra|Re|Me|Mi|Fa(?!ug)|Se|Le|La|Te|Ti)/i);
     if (solfegeMatch) {
       root = solfegeMatch[1];
       suffix = mainPart.substring(root.length);
@@ -938,7 +938,8 @@ function DroppableWord({ id, word, assignedChord, secondChord, focusedId, select
     if (isFocused && inputRef.current) {
       inputRef.current.focus({ preventScroll: suppressKeyboard });
       // Phone tray covers the bottom of the screen, so keep this line in view.
-      if (suppressKeyboard) inputRef.current.parentElement.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      if (suppressKeyboard) inputRef.current.parentElement.style.scrollMarginTop = '24px';
+      if (suppressKeyboard) inputRef.current.parentElement.scrollIntoView({ block: 'start', behavior: 'smooth' });
     }
   }, [isFocused, focusedId, suppressKeyboard]);
 
@@ -2014,6 +2015,16 @@ export default function App() {
       const stored = parseChordStringToStandardLetter(shown + text, songKey, transSteps, displayFormat, preferFlats);
       return { ...prev, [focusedWordId]: stored };
     });
+  };
+
+  // Swaps the quality of the chord in the box (Am -> Am7), keeping its root and
+  // bass note. Tapping the same one again takes it off.
+  const setQualityFromTray = (quality) => {
+    const parts = (chordMap[focusedWordId] || '').match(/^([A-G][#b]?)([^/]*)(\/.*)?$/);
+    if (!parts) return;
+    const [, root, current, bass = ''] = parts;
+    saveSnapshot();
+    setChordMap(prev => ({ ...prev, [focusedWordId]: root + (current === quality ? '' : quality) + bass }));
   };
 
   const pressKey = (key) => window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
@@ -3384,6 +3395,7 @@ export default function App() {
               format={displayFormat}
               chips={[...new Set([...scaleChords, ...customPalette])].map(chord => ({ chord, label: formatChordDisplay(chord, songKey, transSteps, displayFormat, preferFlats) }))}
               bassNotes={bassNotes}
+              onQuality={setQualityFromTray}
               onChip={handleChordClick}
               onType={typeFromTray}
               onDelete={() => pressKey('Backspace')}

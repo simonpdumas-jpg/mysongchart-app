@@ -48,15 +48,15 @@ export function useIsPhone() {
 }
 
 const NUMBER_KEYS = ['1', '2', '3', '4', '5', '6', '7'];
-const MODIFIER_KEYS = [
-  ['m', 'm'], ['b', 'b'], ['#', '#'], ['/', '/'], ['7th', '7'], ['sus', 'sus'],
-];
+const ACCIDENTAL_KEYS = ['b', '#', '/'];
+// Same list as the Custom Builder in the palette.
+const QUALITIES = ['m', '7', 'm7', 'maj7', 'sus2', 'sus4', 'dim', 'aug', '9', '11'];
 
 // Phone-only bottom tray that stands in for the system keyboard while a chord
 // box is selected.
-export default function ChordTray({ isLight, format, chips, bassNotes, onChip, onType, onDelete, onNext, onKeyboard, fontFamily }) {
+export default function ChordTray({ isLight, format, chips, bassNotes, onQuality, onChip, onType, onDelete, onNext, onKeyboard, fontFamily }) {
   const key = {
-    minHeight: '44px',
+    minHeight: '38px',
     border: `1px solid ${isLight ? '#d1d5db' : '#3f3f46'}`,
     borderRadius: '8px',
     backgroundColor: isLight ? '#ffffff' : '#27272a',
@@ -74,6 +74,12 @@ export default function ChordTray({ isLight, format, chips, bassNotes, onChip, o
   );
 
   const slashKey = button('/', () => onType('/'), {}, 'Add a bass note');
+
+  const qualityKeys = (
+    <div style={grid(5)}>
+      {QUALITIES.map((q) => button(q, () => onQuality(q), { fontSize: '0.9375rem' }))}
+    </div>
+  );
 
   return (
     <div
@@ -95,15 +101,19 @@ export default function ChordTray({ isLight, format, chips, bassNotes, onChip, o
       {format === 'numbers' ? (
         <>
           <div style={grid(7)}>{NUMBER_KEYS.map((n) => button(n, () => onType(n), { fontSize: '1.25rem' }))}</div>
-          <div style={grid(6)}>{MODIFIER_KEYS.map(([label, text]) => button(label, () => onType(text)))}</div>
+          <div style={grid(3)}>{ACCIDENTAL_KEYS.map((text) => button(text, () => onType(text)))}</div>
+          {qualityKeys}
         </>
       ) : bassNotes ? (
         // The box ends in "/", so offer bass notes to finish it (e.g. G/B).
         <div style={grid(6)}>{bassNotes.map((note) => button(note, () => onType(note), {}, `Bass note ${note}`))}</div>
       ) : (
-        <div style={{ ...grid(4), maxHeight: '144px', overflowY: 'auto' }}>
-          {chips.map((chip) => button(chip.label, () => onChip(chip.chord)))}
-        </div>
+        <>
+          <div style={{ ...grid(4), maxHeight: '144px', overflowY: 'auto' }}>
+            {chips.map((chip) => button(chip.label, () => onChip(chip.chord)))}
+          </div>
+          {qualityKeys}
+        </>
       )}
       <div style={{ display: 'grid', gridTemplateColumns: format === 'numbers' ? '1fr 1fr 2fr' : '1fr 1fr 1fr 2fr', gap: '6px' }}>
         {button('ABC', onKeyboard, {}, 'Use the normal keyboard')}
