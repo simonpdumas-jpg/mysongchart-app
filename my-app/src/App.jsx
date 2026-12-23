@@ -217,11 +217,11 @@ const globalStyles = `
      PDF download moves to a full-width button pinned at the bottom. */
   @media (max-width: 600px) {
     .export-overlay {
-      padding: 10px !important;
+      padding: 6px !important;
     }
     .export-modal {
-      height: 92vh !important;
-      height: 92dvh !important;
+      height: 96vh !important;
+      height: 96dvh !important;
     }
     .export-header {
       flex-wrap: wrap;
@@ -245,7 +245,10 @@ const globalStyles = `
       flex-wrap: wrap;
     }
     .export-lock-card {
-      padding: 14px 16px !important;
+      padding: 12px 14px !important;
+    }
+    .export-lock-card p {
+      margin-bottom: 10px !important;
     }
     .export-lock-card > div:first-child {
       display: none !important;
